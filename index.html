@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Busta Paga Pilota</title>
+<meta name="theme-color" content="#168C54">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Busta Paga">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* VOICE: strumento di lavoro, sobrio. IDEA: il cedolino come striscia di carta accanto ai pannelli di input.
+   PICTURE: il netto in grande, sticky. COLOUR/TYPE: bianco e verde dell'icona (#F7FBF8 / #168C54), Barlow + JetBrains Mono.
+   LAYOUT: input a sinistra, busta a destra; una colonna sotto 860px. */
+:root{
+  --bg:#F7FBF8; --panel:#ffffff; --ink:#12261c; --muted:#5a6e63; --line:#d5e6dc;
+  --accent:#168C54; --accent-ink:#ffffff; --accent-soft:#e3f3ea; --pos:#168C54; --neg:#b2402f; --focus:#168C54;
+  --f-display:"Barlow Semi Condensed","Barlow","Arial Narrow",sans-serif;
+  --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0c1712; --panel:#13221a; --ink:#e4f1e9; --muted:#93ab9d; --line:#24382d;
+  --accent:#3fbf7f; --accent-ink:#0c1712; --accent-soft:#183326; --pos:#5fd39a; --neg:#f08a78; --focus:#5fd39a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0c1712; --panel:#13221a; --ink:#e4f1e9; --muted:#93ab9d; --line:#24382d;
+  --accent:#3fbf7f; --accent-ink:#0c1712; --accent-soft:#183326; --pos:#5fd39a; --neg:#f08a78; --focus:#5fd39a; color-scheme:dark }
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--f-body);
+  padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:max(48px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:3px solid var(--accent);padding-bottom:12px}
+h1{font:600 1.9rem/1.1 var(--f-display);margin:0;letter-spacing:.01em;text-wrap:balance;color:var(--ink)}
+.sub{color:var(--muted);font-size:.92rem;margin:4px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:grid;gap:12px;min-width:0}
+.panel h2{font:600 .8rem/1 var(--f-display);text-transform:uppercase;letter-spacing:.12em;color:var(--accent);margin:0}
+.col{display:grid;gap:16px;min-width:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .lab{font-weight:500}
+.row .rate{display:block;color:var(--muted);font:400 .8rem var(--f-mono)}
+.row .rate.neg{color:var(--neg)}
+.row.opt{grid-template-columns:minmax(0,1fr);padding-top:0;border-top:0}
+input[type=number],select{font:500 1rem var(--f-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:6.5rem;text-align:right;min-height:40px}
+select{width:auto;text-align:left;font-family:var(--f-body)}
+input:focus-visible,select:focus-visible,button:focus-visible,label.chip:focus-within,label.btn:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.hm{display:flex;gap:6px;align-items:center}
+.hm input{width:4.6rem}
+.hm span{color:var(--muted);font:.85rem var(--f-mono)}
+.two{display:flex;flex-wrap:wrap;gap:10px}
+.two label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.two label.toggle{display:flex;align-self:end;color:var(--ink);padding-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,label.chip{font:600 .95rem var(--f-display);letter-spacing:.04em;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+label.chip{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+label.chip input{accent-color:var(--accent)}
+label.chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:.95rem}
+.toggle input{accent-color:var(--accent);width:18px;height:18px;flex:none}
+.row.opt .toggle{font-size:.85rem;color:var(--muted)}
+.fixed{display:flex;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+.fixed b{font:600 1rem var(--f-mono);font-variant-numeric:tabular-nums}
+.fixed small{display:block;color:var(--muted);font-size:.8rem}
+.result{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);border-top:4px solid var(--accent)}
+@media (max-width:860px){.result{position:static}}
+.net{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.net .k{font:600 .85rem var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.net .v{font:600 clamp(1.9rem,7vw,2.4rem)/1 var(--f-mono);color:var(--pos);font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpis div{display:grid;gap:2px;min-width:0}
+.kpis span{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.kpis b{font:600 1rem var(--f-mono);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:5px 0;vertical-align:top}
+td.n{text-align:right;font:500 .95rem var(--f-mono);white-space:nowrap;padding-left:10px}
+td small{display:block;color:var(--muted);font:.75rem var(--f-mono)}
+tr.sec td{padding-top:14px;font:600 .78rem var(--f-display);text-transform:uppercase;letter-spacing:.12em;color:var(--accent)}
+tr.tot td{border-top:1px solid var(--line);font-weight:600}
+tr.tot td.n{font-weight:600}
+.neg{color:var(--neg)} .pos{color:var(--pos)} .mut{color:var(--muted)}
+.tag{display:inline-block;font:500 .68rem var(--f-mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.notes{color:var(--muted);font-size:.85rem;max-width:68ch;display:grid;gap:6px}
+.notes p{margin:0}
+.btn{font:600 .9rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+@media (prefers-reduced-motion:no-preference){ .net .v{transition:color .2s} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="ttl">Busta Paga Pilota</h1>
+      <p class="sub">Stima del netto mensile · tariffe CLA ANPAC/FIT-CISL – Malta Air 2026–2031</p>
+    </div>
+    <button class="btn" id="reset" type="button">Azzera attività</button>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="h-prof">
+        <h2 id="h-prof">Mese e profilo</h2>
+        <div class="two">
+          <label>Mese della busta <select id="month"></select></label>
+          <label>Anno <select id="year"></select></label>
+          <label>Part time % <input type="number" id="pt" min="10" max="100" step="1" value="100"></label>
+        </div>
+        <div class="seg" id="rank" role="group" aria-label="Grado">
+          <button type="button" data-r="SO">SO</button>
+          <button type="button" data-r="JFO">JFO</button>
+          <button type="button" data-r="FO">FO</button>
+          <button type="button" data-r="CPT">CPT</button>
+        </div>
+        <div id="cptOpts" class="two" hidden>
+          <label>Anzianità da comandante <select id="cptGroup"><option value="CPT0">0–4 anni</option><option value="CPT5">5–9 anni</option><option value="CPT10">10+ anni</option></select></label>
+          <label class="toggle"><input type="checkbox" id="newCpt"> Primi 12 mesi da CPT (90%)</label>
+        </div>
+        <div class="seg" role="group" aria-label="Ruoli di training">
+          <label class="chip"><input type="checkbox" id="role-LTC" value="LTC">LTC</label>
+          <label class="chip"><input type="checkbox" id="role-TRI" value="TRI">TRI</label>
+          <label class="chip"><input type="checkbox" id="role-TRE" value="TRE">TRE</label>
+          <label class="chip"><input type="checkbox" id="role-LCC" value="LCC">LCC</label>
+          <label class="chip"><input type="checkbox" id="role-SFI" value="SFI">SFI</label>
+        </div>
+        <div class="fixed"><div>Stipendio base<small id="fxBasicN">13 mensilità</small></div><b id="fxBasic"></b></div>
+        <div class="fixed"><div>Ind. Vol. Min. Gar.<small>12 mensilità · imponibile 50%</small></div><b id="fxGmfa"></b></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-act">
+        <h2 id="h-act">Attività del mese precedente (roster)</h2>
+        <div id="impBox" class="two" style="align-items:center" hidden>
+          <label class="btn primary" for="rosterFile" style="display:inline-flex;align-items:center">Importa screenshot roster</label>
+          <input type="file" id="rosterFile" accept="image/*" multiple hidden>
+          <span id="impMsg" style="color:var(--muted);font-size:.85rem;flex:1 1 220px">Carica gli screenshot del calendario del mese prima della busta.</span>
+        </div>
+        <div class="row"><div><span class="lab">Ore blocco (IVO)</span><span class="rate" id="rt-hfa"></span></div>
+          <div class="hm"><input type="number" id="h" min="0" step="1" aria-label="Ore"><span>h</span><input type="number" id="min" min="0" max="59" step="1" aria-label="Minuti"><span>m</span></div></div>
+        <div class="row opt"><label class="toggle"><input type="checkbox" id="upl"> Ore dal Flight time del roster: aggiungi +6,1% (blocco programmato, media giugno–novembre 2026)</label></div>
+        <div class="row"><div><span class="lab">Diaria</span><span class="rate" id="rt-dia"></span></div><input type="number" id="dia" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Servizio in base (HBD)</span><span class="rate" id="rt-hbd"></span></div><input type="number" id="hbd" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Malattia</span><span class="rate" id="rt-sick"></span></div><input type="number" id="sick" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Late Landing day 5</span><span class="rate" id="rt-late"></span></div><input type="number" id="late" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Soste notturne (OOB)</span><span class="rate" id="rt-oob"></span></div><input type="number" id="oob" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Ferie annuali</span><span class="rate" id="rt-al"></span></div><input type="number" id="al" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Giorno lavorato libero (WOFF)</span><span class="rate" id="rt-woff"></span></div><input type="number" id="woff" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">SIM</span><span class="rate" id="rt-sim"></span></div><input type="number" id="sim" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Assenze non pagate</span><span class="rate neg" id="rt-stat"></span></div><input type="number" id="stat" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">VTO del mese della busta</span><span class="rate neg" id="rt-vto"></span></div><input type="number" id="vto" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">di cui comunicati dopo il 24</span><span class="rate">passano da soli alla busta del mese dopo</span></div><input type="number" id="vto24" min="0" step="1"></div>
+        <div class="row"><div><span class="lab">Balance dal mese precedente</span><span class="rate">VTO comunicati dopo il 24 del mese scorso</span></div><b id="carryV" style="font:600 1rem var(--f-mono)">0 gg</b></div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-ded">
+        <h2 id="h-ded">Trattenute personali</h2>
+        <div class="row"><div><span class="lab">Contributo Fondaereo %</span><span class="rate">2% + aggiuntivo · azienda 2% se ≥ 2%</span></div><input type="number" id="vol" min="0" step="0.5"></div>
+        <div class="row"><div><span class="lab">Addizionale regionale €</span><span class="rate">rata dalla busta · di solito marzo–novembre</span></div><input type="number" id="addReg" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Addizionale comunale €</span><span class="rate">rata AP + acconto 30%</span></div><input type="number" id="addCom" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Quota sindacale €</span></div><input type="number" id="union" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Altre trattenute €</span><span class="rate">recuperi IRPEF, rate, ecc.</span></div><input type="number" id="altre" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Imp. fisc. progressivo €</span><span class="rate">"IMP. FISC. PROG." della busta precedente · rende esatte le detrazioni</span></div><input type="number" id="progPrev" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">IRPEF progressiva €</span><span class="rate">"IRPEF PROGR." della busta di novembre · serve solo a dicembre per il conguaglio</span></div><input type="number" id="irpefPrev" min="0" step="0.01"></div>
+      </section>
+    </div>
+
+    <section class="panel result" aria-labelledby="h-res">
+      <div class="net"><span class="k" id="h-res">Netto in busta · <span id="resMonth"></span></span><span class="v" id="net"></span></div>
+      <div class="kpis">
+        <div><span>Lordo</span><b id="kGross"></b></div>
+        <div><span>Imponibile</span><b id="kTax"></b></div>
+        <div><span>Esente</span><b id="kFree" class="pos"></b></div>
+      </div>
+      <div style="overflow-x:auto"><table id="tbl"></table></div>
+    </section>
+  </div>
+
+  <section class="notes">
+    <p><b>Quale mese.</b> Verificato su giugno–novembre 2026: la busta del mese M paga base e IVMG di M, ma ore, diaria, HBD, ferie e malattia del roster di M−1. L'IVO è pagata sul blocco programmato, in media il 6,1% in più del Flight time del roster. Il VTO dal payroll di novembre 2026 va nella busta dello stesso mese; quelli comunicati dopo il 24 passano da soli al mese dopo come «balance».</p>
+    <p><b>Come calcola.</b> Base e IVMG da tabelle CLA (aumenti ad aprile). Imponibile: base, HBD, soste notturne, late landing e SIM al 100%; IVMG, IVO, ferie, WOFF e FRA al 50%; diaria esente. INPS su imponibile arrotondato all'euro (FPLD 9,19%, Fondo Volo 3,59%, FIS 0,267%, CIGS 0,30%, Solidarietà 0,167%). IRPEF 2026 a scaglioni 23/33/43% mensilizzati. Detrazioni a giorni (giorni del mese/365) su un reddito annuo stimato come in busta: progressivo della busta precedente + imponibile del mese × mesi rimasti; senza progressivo, mese × 12. VTO: (base + IVMG)/17 al giorno; fino a ottobre 2026 trattenuto il mese dopo, dal payroll di novembre 2026 (memo HR del 03/12/2026) nello stesso mese, salvo assenze comunicate dopo il 24 (per dicembre: dopo il 24 novembre → gennaio). Assenze non pagate: divisore 26.</p>
+    <p><b>Limiti.</b> Verificata su giugno–novembre 2026: con il progressivo inserito lo scarto è entro 3 €; senza, fino a 40 €. Per i comandanti il calcolo non è verificato: tariffe dal CLA, 1% INPS aggiuntivo oltre 4.685 €/mese (prima fascia 2026). Tassazione delle indennità di ruolo (FRA) e TFR girato al fondo sono stime. Dicembre include la tredicesima (anche nella base Fondaereo); con progressivo e IRPEF progressiva di novembre l'IRPEF di dicembre è calcolata a conguaglio sull'anno, da confermare con la prima busta di dicembre. Malattia: i 46,55 €/giorno del CLA arrivano nella busta del mese dopo come «Ind. Servizio in Base» (verificato su settembre/ottobre 2026), imponibili al 100% e nella base Fondaereo; non considera indennità INPS né il tetto annuo di 190 giorni (diaria + HBD + malattia). WOFF al 50% e SIM al 100% imponibile verificati con il Payslip Calculator ANPAC.</p>
+  </section>
+</div>
+<script>
+(()=>{
+// ===== Pay engine (CLA Malta Air ANPAC/FIT-CISL 2026–2031) =====
+const R = {
+  basic: {
+    CPT0:[15000,21450,22230,23010,23790,24570], CPT5:[15000,21450,22270,23090,23910,24730], CPT10:[15000,21450,22350,23250,24150,25050],
+    FO:[5000,10075,10537,10999,11461,11923], JFO:[5000,9000,9438,9876,10314,10752], SO:[5000,5000,5182,5522,5862,6202]},
+  gmfa: {
+    CPT0:[90044,93800,96920,100040,103160,106280], CPT5:[90044,93800,97080,100360,103640,106920], CPT10:[90044,93800,97400,101000,104600,108200],
+    FO:[47232,47803,49652,51501,53350,55199], JFO:[42932,43501,45251,47001,48751,50501], SO:[22198,26720,28234,29594,30954,32314]},
+  hfa: { CPT:[42.20,47.05,48.08,49.11,50.14,51.17], FO:[18.21,20.98,21.32,21.66,22.00,22.34], JFO:[15.96,18.82,19.07,19.32,19.57,19.82], SO:[18.40,18.40,18.40,18.40,18.40,18.40]},
+  al:  { CPT:[165,188.20,192.50,196.80,201.10,205.40], FO:[132,132,132,132,132,132], JFO:[132,132,132,132,132,132], SO:[57,73.70,73.70,73.70,73.70,73.70]},
+  sim: { CPT:[267.38,277.54,279.70,281.86,284.02,286.18], FO:[100.50,111.43,112.78,114.13,115.48,116.83], JFO:[100.50,111.43,112.78,114.13,115.48,116.83], SO:[100.50,111.43,112.78,114.13,115.48,116.83]},
+  fra: { LTC:[14000,16000,16000,16000,17500,17500], TRI:[5079,5500,5500,5500,6000,6000], TRE:[6500,7000,7000,7000,7500,7500], LCC:[5000,5500,5500,5500,6000,6000], SFI:[6000,6600,6600,6600,7200,7200]},
+  oob: { CPT:160, FO:155, JFO:155, SO:138 },
+  woff:{ CPT:900, FO:450, JFO:450, SO:225 },
+  dia: 46.48, hbdOld: 46.48, hbd: 46.55, late: 80
+};
+const UPL = 1.061; // blocco programmato / Flight time del roster, media giugno–novembre 2026
+const INPS = [ ['Contributo FPLD',0.0919], ['Addizionale Fondo Volo',0.0359], ['FIS D.Lgs. 148/2015',0.08/30], ['Contributo CIGS',0.003], ['F.do Solid. Trasporto Aereo',0.005/3] ];
+const FASCIA1_MESE = 56224/12;
+
+function periodIndex(y, m){ if (y<2026 || (y===2026 && m<4)) return 0; return Math.min(5, (y-2026) + (m>=4?1:0)); }
+const r2 = x => Math.round((x+1e-9)*100)/100;
+
+function irpefLorda(b){ const s1=28000/12, s2=50000/12;
+  return Math.min(b,s1)*0.23 + Math.max(0,Math.min(b,s2)-s1)*0.33 + Math.max(0,b-s2)*0.43; }
+function detrazioni(R){
+  let d=0;
+  if (R<=15000) d=1955; else if (R<=28000) d=1910+1190*(28000-R)/13000; else if (R<=50000) d=1910*(50000-R)/22000;
+  if (R>25000 && R<=35000) d+=65;
+  let u=0; if (R>20000 && R<=32000) u=1000; else if (R>32000 && R<=40000) u=1000*(40000-R)/8000;
+  let esente=0; if (R<=8500) esente=0.071*R; else if (R<=15000) esente=0.053*R; else if (R<=20000) esente=0.048*R;
+  return {lav:d, ult:u, esente};
+}
+
+function compute(i){
+  const P = periodIndex(i.year, i.month);
+  const fam = i.rank.startsWith('CPT') ? 'CPT' : i.rank;
+  const pt = (i.pt||100)/100;
+  const k90 = (fam==='CPT' && i.newCpt) ? 0.9 : 1;
+  const basicM = R.basic[i.rank][P]/13*pt*k90;
+  const gmfaM  = (R.gmfa[i.rank][P]*k90 + (k90<1?800:0))/12*pt;
+  const hfaRate = R.hfa[fam][P]*k90, alRate = R.al[fam][P]*k90, simRate = R.sim[fam][P];
+  const hbdRate = P===0 ? R.hbdOld : R.hbd;
+  const hoursIn = (+i.h||0) + (+i.min||0)/60;
+  const hours = hoursIn * (i.upl ? UPL : 1);
+  const fraM = (i.roles||[]).reduce((s,ro)=>s+R.fra[ro][P]/12,0)*pt;
+  const monthly = basicM + gmfaM;
+  const L = [];
+  const add=(id,label,amt,tax,note)=>{ if (Math.abs(amt)>0.004 || id==='basic' || id==='gmfa') L.push({id,label,amt:r2(amt),tax,note}); };
+  add('basic','Stipendio base',basicM,1,'1/13 annuo');
+  if (i.month===12) add('tred','Tredicesima (dicembre)',basicM,1,'1/13 annuo');
+  add('gmfa','Ind. Vol. Min. Gar. (IVMG)',gmfaM,0.5,'1/12 annuo');
+  add('fra','Indennità di ruolo (FRA)',fraM,0.5,(i.roles||[]).join(' + '));
+  add('hfa','Ind. Volo Oraria (IVO)',hours*hfaRate,0.5,(i.upl?`${fmtH(hoursIn)} roster +6,1% = `:'')+`${fmtH(hours)} × ${eur(hfaRate)}`);
+  add('dia','Diaria',(+i.dia||0)*R.dia,0,`${+i.dia||0} gg × ${eur(R.dia)}`);
+  add('hbd','Ind. Servizio in Base',(+i.hbd||0)*hbdRate,1,`${+i.hbd||0} gg × ${eur(hbdRate)}`);
+  add('sick','Ind. Servizio in Base (malattia)',(+i.sick||0)*R.hbd,1,`${+i.sick||0} gg × ${eur(R.hbd)} · SICK del mese prima, in busta come HBD`);
+  add('late','Late Landing',(+i.late||0)*R.late,1,`${+i.late||0} × ${eur(R.late)} · in busta con Servizio in Base`);
+  add('oob','Soste notturne pilota',(+i.oob||0)*R.oob[fam],1,`${+i.oob||0} notti × ${eur(R.oob[fam])}`);
+  add('al','Ferie annuali',(+i.al||0)*alRate,0.5,`${+i.al||0} gg × ${eur(alRate)}`);
+  add('woff','Giorno lavorato libero',(+i.woff||0)*R.woff[fam],0.5,`${+i.woff||0} × ${eur(R.woff[fam])}`);
+  add('sim','SIM',(+i.sim||0)*simRate,1,`${+i.sim||0} gg × ${eur(simRate)}`);
+  const stat = (+i.stat||0), vto=(+i.vto||0);
+  if (stat) L.push({id:'stat',label:'Assenza (divisore 26)',amt:-r2(stat*monthly/26),tax:(basicM+gmfaM*0.5)/monthly,note:`${stat} gg × ${eur(monthly/26)}`});
+  if (vto)  L.push({id:'vto',label:'Permesso non retribuito (VTO)',amt:-r2(vto*monthly/17),tax:(basicM+gmfaM*0.5)/monthly,note:`${vto} gg × ${eur(monthly/17)} · ` + ((i.year>2026||(i.year===2026&&i.month>=11)) ? 'stesso mese (se comunicato dopo il 24, il mese dopo)' : 'giorni del mese precedente')});
+
+  const gross = L.reduce((s,x)=>s+x.amt,0);
+  const taxArea = L.reduce((s,x)=>s+x.amt*x.tax,0);
+  const taxFree = gross - taxArea;
+  const impArr = Math.round(taxArea);
+  const inps = INPS.map(([n,p])=>({label:n,pct:p,amt:r2(impArr*p)}));
+  if (impArr > FASCIA1_MESE) inps.push({label:'FPLD 1% oltre 1ª fascia',pct:0.01,amt:r2((impArr-FASCIA1_MESE)*0.01)});
+  const inpsTot = r2(inps.reduce((s,x)=>s+x.amt,0));
+  const dedDays = -(L.filter(x=>x.id==='stat'||x.id==='vto').reduce((s,x)=>s+x.amt,0));
+  const fondoBase = basicM + (i.month===12 ? basicM : 0) + gmfaM + fraM + (+i.hbd||0)*hbdRate + (+i.sick||0)*R.hbd + (+i.late||0)*R.late - dedDays;
+  const vol = Math.max(0,+i.vol||0)/100;
+  const volDip = r2(fondoBase*Math.min(vol,0.02)), volAgg = r2(fondoBase*Math.max(0,vol-0.02));
+  const volAz = vol>=0.02 ? r2(fondoBase*0.02) : 0;
+  const tfr = r2(fondoBase/13.5 - impArr*0.005);
+  const tred = L.find(x=>x.id==='tred');
+  const tredTax = tred ? tred.amt : 0;
+  const impFisc = taxArea - inpsTot - volDip - volAgg;
+  const impOrd = impFisc - tredTax*(1 - inpsTot/Math.max(taxArea,1));
+  const days = new Date(i.year, i.month, 0).getDate();
+  const pp = i.month>1 ? (+i.progPrev||0) : 0;
+  const Ra = pp>0 ? pp + impOrd*(13-i.month) : impOrd*12;
+  const d = detrazioni(Ra);
+  const lordaOrd = irpefLorda(impOrd);
+  const marg = impOrd>50000/12?0.43: impOrd>28000/12?0.33:0.23;
+  const lorda = r2(lordaOrd + (impFisc-impOrd)*marg);
+  const detLav = r2(Math.min(d.lav*days/365, lordaOrd)); let detUlt = r2(Math.min(d.ult*days/365, Math.max(0,lordaOrd-detLav)));
+  let irpefNetta = r2(Math.max(0, lorda - detLav - detUlt));
+  const ip = +i.irpefPrev||0; let cg = null;
+  if (i.month===12 && pp>0 && ip>0){ const Ry=pp+impFisc, dy=detrazioni(Ry), ly=r2(irpefLorda(Ry/12)*12), dl=r2(Math.min(dy.lav,ly));
+    detUlt=r2(dy.ult*days/365); cg={Ry,ly,dl,ip}; irpefNetta=r2(ly-dl-ip-detUlt); }
+  const esente = r2(d.esente/12);
+  const addReg=+i.addReg||0, addCom=+i.addCom||0, altre=+i.altre||0, union=+i.union||0;
+  const tratt = r2(inpsTot + irpefNetta + volDip + volAgg + addReg + addCom + altre + union);
+  const net = r2(gross + esente - tratt);
+  return {cg, P, lines:L, gross:r2(gross), taxArea:r2(taxArea), taxFree:r2(taxFree), impArr, inps, inpsTot,
+    impFisc:r2(impFisc), lorda, detLav, detUlt, irpefNetta, esente, Ra,
+    volDip, volAgg, volAz, tfr, fondoTot:r2(tfr+volDip+volAgg+volAz),
+    addReg, addCom, altre, union, tratt, net};
+}
+function eur(x){ const n=(Math.round(Math.abs(x)*100)/100).toFixed(2).split('.'); return (x<0?'-':'')+'€ '+n[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+n[1]; }
+function fmtH(h){ let H=Math.floor(h+1e-9), M=Math.round((h-H)*60); if(M===60){H++;M=0;} return `${H}:${String(M).padStart(2,'0')} h`; }
+if (typeof module!=='undefined') module.exports={compute};
+if (typeof document==='undefined') return;
+
+// ===== UI =====
+const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const ACT=['h','min','dia','hbd','sick','late','oob','al','woff','sim','stat','vto'];
+const NUM=[...ACT,'pt','vol','addReg','addCom','union','altre','progPrev','irpefPrev'];
+const $=id=>document.getElementById(id);
+const DEF={month:11,year:2026,rank:'JFO',cptGroup:'CPT0',newCpt:false,roles:[],pt:100,h:0,min:0,dia:0,hbd:0,sick:0,late:0,oob:0,al:0,woff:0,sim:0,stat:0,vto:0,vol:3,addReg:0,addCom:0,union:0,altre:0,progPrev:0,irpefPrev:0,upl:true};
+let S={...DEF};
+try{ const s=JSON.parse(localStorage.getItem('busta-pilota')||'null'); if(s) S={...DEF,...s}; }catch(e){}
+if (!S.after24 || typeof S.after24!=='object') S.after24={};
+const curKey=()=>S.year+'-'+S.month;
+const prevKey=()=>S.month===1 ? (S.year-1)+'-12' : S.year+'-'+(S.month-1);
+MESI.forEach((m,i)=>$('month').add(new Option(m,i+1)));
+for(let y=2025;y<=2031;y++) $('year').add(new Option(y,y));
+function load(){
+  $('month').value=S.month; $('year').value=S.year; $('cptGroup').value=S.cptGroup; $('newCpt').checked=S.newCpt;
+  NUM.forEach(k=>$(k).value=S[k]);
+  $('upl').checked = S.upl!==false;
+  $('vto24').value = S.after24[curKey()]||0;
+  ['LTC','TRI','TRE','LCC','SFI'].forEach(r=>$('role-'+r).checked=S.roles.includes(r));
+}
+function read(e){
+  S.month=+$('month').value; S.year=+$('year').value; S.cptGroup=$('cptGroup').value; S.newCpt=$('newCpt').checked;
+  NUM.forEach(k=>{ const v=parseFloat($(k).value); S[k]=isFinite(v)?v:0; });
+  S.upl=$('upl').checked;
+  S.roles=['LTC','TRI','TRE','LCC','SFI'].filter(r=>$('role-'+r).checked);
+  if (e && (e.target.id==='month' || e.target.id==='year')) $('vto24').value = S.after24[curKey()]||0;
+  else { const v=parseFloat($('vto24').value); S.after24[curKey()] = isFinite(v)&&v>0 ? v : 0; }
+}
+const neg=x=>`<span class="neg">−${eur(Math.abs(x))}</span>`;
+function render(){
+  document.querySelectorAll('#rank button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===S.rank));
+  $('cptOpts').hidden = S.rank!=='CPT';
+  const rank = S.rank==='CPT'?S.cptGroup:S.rank;
+  const carry = +(S.after24[prevKey()]||0), v24 = Math.min(+(S.after24[curKey()]||0), +S.vto||0);
+  $('carryV').textContent = carry+' gg';
+  const o = compute({...S, rank, vto: Math.max(0,(+S.vto||0)-v24) + carry});
+  const fam=S.rank, P=o.P;
+  const g=id=>o.lines.find(x=>x.id===id);
+  $('fxBasic').textContent=eur(g('basic').amt); $('fxGmfa').textContent=eur(g('gmfa').amt);
+  $('fxBasicN').textContent = S.month===12 ? '13 mensilità · a dicembre doppia' : '13 mensilità';
+  const k90=(fam==='CPT'&&S.newCpt)?0.9:1, pr=x=>eur(x)+' ';
+  $('rt-hfa').textContent=pr(R.hfa[fam][P]*k90)+'/ora'; $('rt-dia').textContent=pr(R.dia)+'/giorno · esente';
+  $('rt-hbd').textContent=pr(P?R.hbd:R.hbdOld)+'/giorno'; $('rt-sick').textContent=pr(R.hbd)+'/giorno · pagata come HBD il mese dopo';
+  $('rt-late').textContent=pr(R.late)+'/volta + 1 diaria';
+  $('rt-oob').textContent=pr(R.oob[fam])+'/notte (75 € netti)'; $('rt-al').textContent=pr(R.al[fam][P]*k90)+'/giorno';
+  $('rt-woff').textContent=pr(R.woff[fam])+'/giorno'; $('rt-sim').textContent=pr(R.sim[fam][P])+'/giorno';
+  const m=(g('basic').amt+g('gmfa').amt);
+  $('rt-stat').textContent='−'+pr(m/26)+'/giorno'; $('rt-vto').textContent='−'+pr(m/17)+'/giorno';
+  const pmI = S.month===1 ? 11 : S.month-2;
+  $('ttl').textContent = `Busta paga di ${MESI[S.month-1]} (volato di ${MESI[pmI].toLowerCase()})`;
+  $('h-act').textContent = `Attività di ${MESI[pmI].toLowerCase()}${S.month===1?' '+(S.year-1):''} (roster)`;
+  $('net').textContent=eur(o.net); $('resMonth').textContent=MESI[S.month-1]+' '+S.year;
+  $('kGross').textContent=eur(o.gross); $('kTax').textContent=eur(o.taxArea); $('kFree').textContent=eur(o.taxFree);
+  let h='<tr class="sec"><td colspan="2">Competenze</td></tr>';
+  o.lines.forEach(x=>{ const t=Math.round(x.tax*100); h+=`<tr><td>${x.label}<span class="tag">${t===100?'100%':t===0?'esente':t+'%'}</span><small>${x.note||''}</small></td><td class="n">${x.amt<0?neg(x.amt):eur(x.amt)}</td></tr>`; });
+  if(o.esente) h+=`<tr><td>Somma esente cuneo fiscale<small>reddito annuo sotto 20.000 €</small></td><td class="n pos">${eur(o.esente)}</td></tr>`;
+  h+=`<tr class="tot"><td>Totale lordo</td><td class="n">${eur(o.gross+o.esente)}</td></tr>`;
+  h+=`<tr class="sec"><td colspan="2">INPS · imponibile ${eur(o.impArr)}</td></tr>`;
+  o.inps.forEach(x=>h+=`<tr><td>${x.label}<small>${(x.pct*100).toFixed(3).replace(/0+$/,'').replace('.',',')}%</small></td><td class="n">${neg(x.amt)}</td></tr>`);
+  h+=`<tr class="tot"><td>Totale contributi</td><td class="n">${neg(o.inpsTot)}</td></tr>`;
+  if (o.cg){
+    h+=`<tr class="sec"><td colspan="2">IRPEF · conguaglio annuo su ${eur(o.cg.Ry)}</td></tr>`;
+    h+=`<tr><td>Imposta annua lorda<small>imponibile di dicembre ${eur(o.impFisc)}, tredicesima inclusa</small></td><td class="n">${neg(o.cg.ly)}</td></tr>`;
+    h+=`<tr><td>Detrazione lavoro dipendente annua</td><td class="n pos">+${eur(o.cg.dl)}</td></tr>`;
+    h+=`<tr><td>IRPEF già trattenuta gen–nov</td><td class="n pos">+${eur(o.cg.ip)}</td></tr>`;
+    h+=`<tr><td>Ulteriore detrazione (dicembre)</td><td class="n pos">+${eur(o.detUlt)}</td></tr>`;
+    h+=`<tr class="tot"><td>${o.irpefNetta<0?'IRPEF a rimborso':'IRPEF di conguaglio'}</td><td class="n">${o.irpefNetta<0?'<span class="pos">+'+eur(-o.irpefNetta)+'</span>':neg(o.irpefNetta)}</td></tr>`;
+  } else {
+    h+=`<tr class="sec"><td colspan="2">IRPEF · imponibile ${eur(o.impFisc)}</td></tr>`;
+    h+=`<tr><td>Imposta lorda</td><td class="n">${neg(o.lorda)}</td></tr>`;
+    h+=`<tr><td>Detrazione lavoro dipendente<small>su ${eur(o.Ra)} annui</small></td><td class="n pos">+${eur(o.detLav)}</td></tr>`;
+    h+=`<tr><td>Ulteriore detrazione</td><td class="n pos">+${eur(o.detUlt)}</td></tr>`;
+    h+=`<tr class="tot"><td>IRPEF netta</td><td class="n">${neg(o.irpefNetta)}</td></tr>`;
+  }
+  h+=`<tr class="sec"><td colspan="2">Altre trattenute</td></tr>`;
+  h+=`<tr><td>Contr. Fondaereo dipendente<small>2% + ${(Math.max(0,S.vol-2)).toString().replace('.',',')}% aggiuntivo · deducibile</small></td><td class="n">${neg(o.volDip+o.volAgg)}</td></tr>`;
+  [['Addizionale regionale',o.addReg],['Addizionale comunale',o.addCom],['Quota sindacale',o.union],['Altre trattenute',o.altre]].forEach(([l,v])=>{ if(v) h+=`<tr><td>${l}</td><td class="n">${neg(v)}</td></tr>`; });
+  h+=`<tr class="tot"><td>Totale trattenute</td><td class="n">${neg(o.tratt)}</td></tr>`;
+  h+=`<tr class="sec"><td colspan="2">Fondaereo · non incide sul netto</td></tr>`;
+  h+=`<tr><td>TFR girato al fondo<small>stima</small></td><td class="n mut">${eur(o.tfr)}</td></tr>`;
+  h+=`<tr><td>Contributo azienda 2%</td><td class="n mut">${eur(o.volAz)}</td></tr>`;
+  h+=`<tr class="tot"><td>Totale versato nel mese</td><td class="n mut">${eur(o.fondoTot)}</td></tr>`;
+  $('tbl').innerHTML=h;
+  try{ localStorage.setItem('busta-pilota',JSON.stringify(S)); }catch(e){}
+}
+document.addEventListener('input',e=>{ if(e.target.closest('.panel') && e.target.type!=='file'){ read(e); render(); } });
+document.addEventListener('change',e=>{ if(e.target.closest('.panel') && e.target.type!=='file'){ read(e); render(); } });
+$('rank').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.rank=b.dataset.r; render(); });
+$('reset').addEventListener('click',()=>{ ACT.forEach(k=>S[k]=0); load(); render(); });
+load(); render();
+
+// ===== Offline (solo sul sito pubblicato, non dentro Claude) =====
+if ('serviceWorker' in navigator && location.protocol==='https:' && !/claude|anthropic/.test(location.hostname)) {
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+
+// ===== Import roster da screenshot: solo dentro Claude (busta del mese M = roster di M−1) =====
+const MESI_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DUTY=['FLT','SD','GD','AD','TRNG','GT','DH','CHECK'];
+(async()=>{
+  if (typeof claude==='undefined' || !claude || !claude.use) return;
+  let sample=null; try{ sample=await claude.use('sample'); }catch(e){}
+  if(!sample) return;
+  try{ const lim=await sample.limits(); if(lim && lim.images===false) return; }catch(e){}
+  $('impBox').hidden=false;
+  $('rosterFile').addEventListener('change', async ev=>{
+    const files=[...ev.target.files]; ev.target.value=''; if(!files.length) return;
+    const pm=S.month===1?12:S.month-1, py=S.month===1?S.year-1:S.year, nd=new Date(py,pm,0).getDate();
+    const msg=$('impMsg'); msg.textContent=`Leggo il roster di ${MESI[pm-1].toLowerCase()} ${py}…`;
+    const prompt=`These images are screenshots of an airline pilot's roster calendar app (months stacked vertically, weeks Mon-Sun). Look only at the month titled "${MESI_EN[pm-1]} ${py}" (${nd} days) and ignore every other month. For each day list the duty codes shown in its cell, left to right, using: FLT = dark-blue cell with a number and a plane (flight duty), or the dark-blue part of a split cell with a number; HSBY = light-blue "HSBY" cell, or the plain light-blue part of a split cell; SD special duty; GD ground duty; AD airport duty; TRNG training (purple); GT ground transportation (gold/brown); DH deadhead (peach); CHECK = diagonal-striped cell; OFF day off (a yellow mark on OFF is still OFF); L leave; SICK; VTO (green); UL unpaid leave. Also read the "Flight time" written to the right of that month's title. If that month is not in the images set found to false; omit days whose cell is cut off or not visible. Reply with JSON only, like {"found":true,"flightTime":"63h 20m","days":[{"d":1,"codes":["OFF"]},{"d":2,"codes":["HSBY","FLT"]}]}`;
+    try{
+      const r=await sample.json(prompt,{images:files,modelTier:'default'});
+      if(!r || !r.found || !Array.isArray(r.days)){ msg.textContent=`Non trovo ${MESI[pm-1].toLowerCase()} ${py} negli screenshot: carica quelli di quel mese.`; return; }
+      const c={dia:0,hbd:0,sick:0,al:0,vto:0}; let seen=0;
+      r.days.forEach(x=>{ const d=+x.d, k=Array.isArray(x.codes)?x.codes.map(s=>String(s).toUpperCase()):[];
+        if(!(d>=1&&d<=nd) || !k.length) return; seen++;
+        if(k.some(s=>DUTY.includes(s))) c.dia++; else if(k.includes('HSBY')) c.hbd++;
+        if(k.includes('SICK')) c.sick++; if(k.includes('L')) c.al++; if(k.includes('VTO')||k.includes('UL')) c.vto++; });
+      const ft=String(r.flightTime||'').match(/(\d+)\s*h\D*(\d+)?/);
+      if(ft){ S.h=+ft[1]; S.min=+(ft[2]||0); S.upl=true; }
+      Object.assign(S,{dia:c.dia,hbd:c.hbd,sick:c.sick,al:c.al});
+      const vtoSame = py>2026 || (py===2026 && pm>=11);
+      if(!vtoSame) S.vto=c.vto;
+      load(); render();
+      msg.textContent=`Roster ${MESI[pm-1].toLowerCase()} ${py} → busta ${MESI[S.month-1].toLowerCase()}: ${ft?ft[1]+':'+String(+(ft[2]||0)).padStart(2,'0')+' h (+6,1%)':'ore non lette'}, ${c.dia} diarie, ${c.hbd} HBD, ${c.al} ferie, ${c.sick} malattia`+(vtoSame&&c.vto?`; ${c.vto} VTO nel roster vanno nella busta di ${MESI[pm-1].toLowerCase()}`:'')+`. Letti ${seen}/${nd} giorni: controlla i valori; soste notturne e late landing vanno a mano.`;
+    }catch(err){ msg.textContent = err && err.code==='rate_limited' ? 'Troppe richieste: riprova tra poco.' : (err && err.code==='not_granted' ? 'Lettura immagini non autorizzata.' : 'Lettura non riuscita: inserisci i valori a mano.'); }
+  });
+})();
+})();
+</script>
+</body>
+</html>
