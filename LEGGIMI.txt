@@ -1,10 +1,10 @@
 BUSTA PAGA PILOTA - stima del netto mensile (Malta Air Italia, CLA 2026-2031)
 
 PUBBLICARE SU GITHUB PAGES (account pinaz93)
-1. Su github.com crea un nuovo repository pubblico, per esempio "Busta-Paga".
+1. Su github.com crea un nuovo repository pubblico, "BustaPagaR".
 2. "Add file" > "Upload files": carica TUTTI i file di questo zip (index.html, sw.js, manifest.webmanifest e le icone). LEGGIMI.txt e icon.py sono facoltativi.
 3. Settings > Pages > Source: "Deploy from a branch", branch "main", cartella "/ (root)". Salva.
-4. Dopo un minuto l'app e' su https://pinaz93.github.io/Busta-Paga/ (maiuscole comprese).
+4. Dopo un minuto l'app e' su https://pinaz93.github.io/BustaPagaR/ (maiuscole comprese).
 
 INSTALLARE SUL TELEFONO
 - Android (Chrome): apri il link, menu a tre puntini > "Installa app" / "Aggiungi a schermata Home".
@@ -16,11 +16,12 @@ Carica i file nuovi sopra quelli vecchi. Se cambia sw.js, la versione (busta-v1,
 
 COME SI USA
 - Scegli il mese della BUSTA: ore, diarie, HBD, ferie e malattia sono quelle del roster del mese PRIMA (il titolo lo dice: "Busta paga di Novembre (volato di ottobre)").
-- Con l'opzione +6,1% attiva puoi inserire il Flight time del roster: l'app stima le ore programmate pagate in busta.
+- "Importa screenshot roster": carica gli screenshot del calendario (modalita' chiara o scura) del mese prima della busta. L'app legge da sola Flight time, diarie, HBD, ferie e malattia, anche offline. Soste notturne e late landing vanno a mano.
+- L'opzione +6,1% (spenta di default) stima le ore programmate pagate in busta partendo dal Flight time del roster.
 - VTO: dal payroll di novembre 2026 vanno nello stesso mese; quelli comunicati dopo il 24 si mettono in "di cui comunicati dopo il 24" e passano da soli al mese dopo.
 - Per detrazioni precise inserisci "IMP. FISC. PROG." della busta precedente; a dicembre anche "IRPEF PROGR." di novembre per il conguaglio.
+- "Salva PDF" apre la stampa del telefono: scegli "Salva come PDF" per tenere la busta stimata.
 - I dati restano salvati solo su quel telefono/browser.
 
 NOTE
-- L'import degli screenshot del roster funziona solo dentro Claude, non nella versione GitHub.
 - E' una stima: verificata su giugno-novembre 2026 con scarto entro circa 3 euro. Non sostituisce il cedolino.

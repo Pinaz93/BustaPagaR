@@ -98,6 +98,24 @@ tr.tot td.n{font-weight:600}
 .btn{font:600 .9rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:6px;padding:8px 14px;cursor:pointer;min-height:40px}
 .btn.primary{background:var(--accent);color:var(--accent-ink)}
 @media (prefers-reduced-motion:no-preference){ .net .v{transition:color .2s} }
+.pinfo,.pfoot{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{--bg:#fff;--panel:#fff;--ink:#12261c;--muted:#5a6e63;--line:#d5e6dc;--accent:#168C54;--pos:#168C54;--neg:#b2402f}
+  html,body{background:#fff!important;color:#12261c;padding:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header .two,.col,.notes{display:none!important}
+  header{border-bottom:3px solid #168C54}
+  .grid{display:block}
+  .panel{border:0;padding:0}
+  .result{position:static;border-top:0}
+  .pinfo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;font-size:.8rem;color:#5a6e63;border-bottom:1px solid #d5e6dc;padding-bottom:10px}
+  .pinfo b{color:#12261c;font-family:var(--f-mono)}
+  .pfoot{display:block;font-size:.75rem;color:#5a6e63;margin-top:12px}
+  tr{break-inside:avoid}
+  body{font-size:13px;zoom:.82}
+  td{padding:1px 0} td small{font-size:.65rem} tr.sec td{padding-top:8px} .net .v{font-size:1.9rem}
+  .result{gap:8px}
+}
 </style>
 </head>
 <body>
@@ -105,9 +123,9 @@ tr.tot td.n{font-weight:600}
   <header>
     <div>
       <h1 id="ttl">Busta Paga Pilota</h1>
-      <p class="sub">Stima del netto mensile · tariffe CLA ANPAC/FIT-CISL – Malta Air 2026–2031</p>
+      <p class="sub">Stima del netto mensile · tariffe CLA Malta Air 2026–2031</p>
     </div>
-    <button class="btn" id="reset" type="button">Azzera attività</button>
+    <div class="two"><button class="btn primary" id="pdf" type="button">Salva PDF</button><button class="btn" id="reset" type="button">Azzera attività</button></div>
   </header>
 
   <div class="grid">
@@ -145,7 +163,7 @@ tr.tot td.n{font-weight:600}
         <div id="impBox" class="two" style="align-items:center" hidden>
           <label class="btn primary" for="rosterFile" style="display:inline-flex;align-items:center">Importa screenshot roster</label>
           <input type="file" id="rosterFile" accept="image/*" multiple hidden>
-          <span id="impMsg" style="color:var(--muted);font-size:.85rem;flex:1 1 220px">Carica gli screenshot del calendario del mese prima della busta.</span>
+          <span id="impMsg" style="color:var(--muted);font-size:.85rem;flex:1 1 220px">Carica gli screenshot del calendario (anche più di uno, chiari o scuri) in cui si vede il mese prima della busta con il suo titolo.</span>
         </div>
         <div class="row"><div><span class="lab">Ore blocco (IVO)</span><span class="rate" id="rt-hfa"></span></div>
           <div class="hm"><input type="number" id="h" min="0" step="1" aria-label="Ore"><span>h</span><input type="number" id="min" min="0" max="59" step="1" aria-label="Minuti"><span>m</span></div></div>
@@ -183,19 +201,21 @@ tr.tot td.n{font-weight:600}
         <div><span>Imponibile</span><b id="kTax"></b></div>
         <div><span>Esente</span><b id="kFree" class="pos"></b></div>
       </div>
+      <div id="pinfo" class="pinfo"></div>
       <div style="overflow-x:auto"><table id="tbl"></table></div>
+      <p class="pfoot">Stima calcolata con Busta Paga Pilota sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
     </section>
   </div>
 
   <section class="notes">
     <p><b>Quale mese.</b> Verificato su giugno–novembre 2026: la busta del mese M paga base e IVMG di M, ma ore, diaria, HBD, ferie e malattia del roster di M−1. L'IVO è pagata sul blocco programmato, in media il 6,1% in più del Flight time del roster. Il VTO dal payroll di novembre 2026 va nella busta dello stesso mese; quelli comunicati dopo il 24 passano da soli al mese dopo come «balance».</p>
     <p><b>Come calcola.</b> Base e IVMG da tabelle CLA (aumenti ad aprile). Imponibile: base, HBD, soste notturne, late landing e SIM al 100%; IVMG, IVO, ferie, WOFF e FRA al 50%; diaria esente. INPS su imponibile arrotondato all'euro (FPLD 9,19%, Fondo Volo 3,59%, FIS 0,267%, CIGS 0,30%, Solidarietà 0,167%). IRPEF 2026 a scaglioni 23/33/43% mensilizzati. Detrazioni a giorni (giorni del mese/365) su un reddito annuo stimato come in busta: progressivo della busta precedente + imponibile del mese × mesi rimasti; senza progressivo, mese × 12. VTO: (base + IVMG)/17 al giorno; fino a ottobre 2026 trattenuto il mese dopo, dal payroll di novembre 2026 (memo HR del 03/12/2026) nello stesso mese, salvo assenze comunicate dopo il 24 (per dicembre: dopo il 24 novembre → gennaio). Assenze non pagate: divisore 26.</p>
-    <p><b>Limiti.</b> Verificata su giugno–novembre 2026: con il progressivo inserito lo scarto è entro 3 €; senza, fino a 40 €. Per i comandanti il calcolo non è verificato: tariffe dal CLA, 1% INPS aggiuntivo oltre 4.685 €/mese (prima fascia 2026). Tassazione delle indennità di ruolo (FRA) e TFR girato al fondo sono stime. Dicembre include la tredicesima (anche nella base Fondaereo); con progressivo e IRPEF progressiva di novembre l'IRPEF di dicembre è calcolata a conguaglio sull'anno, da confermare con la prima busta di dicembre. Malattia: i 46,55 €/giorno del CLA arrivano nella busta del mese dopo come «Ind. Servizio in Base» (verificato su settembre/ottobre 2026), imponibili al 100% e nella base Fondaereo; non considera indennità INPS né il tetto annuo di 190 giorni (diaria + HBD + malattia). WOFF al 50% e SIM al 100% imponibile verificati con il Payslip Calculator ANPAC.</p>
+    <p><b>Limiti.</b> Verificata su giugno–novembre 2026: con il progressivo inserito lo scarto è entro 3 €; senza, fino a 40 €. Per i comandanti il calcolo non è verificato: tariffe dal CLA, 1% INPS aggiuntivo oltre 4.685 €/mese (prima fascia 2026). Tassazione delle indennità di ruolo (FRA) e TFR girato al fondo sono stime. Dicembre include la tredicesima (anche nella base Fondaereo); con progressivo e IRPEF progressiva di novembre l'IRPEF di dicembre è calcolata a conguaglio sull'anno, da confermare con la prima busta di dicembre. Malattia: i 46,55 €/giorno del CLA arrivano nella busta del mese dopo come «Ind. Servizio in Base» (verificato su settembre/ottobre 2026), imponibili al 100% e nella base Fondaereo; non considera indennità INPS né il tetto annuo di 190 giorni (diaria + HBD + malattia).</p>
   </section>
 </div>
 <script>
 (()=>{
-// ===== Pay engine (CLA Malta Air ANPAC/FIT-CISL 2026–2031) =====
+// ===== Pay engine (CLA Malta Air 2026–2031) =====
 const R = {
   basic: {
     CPT0:[15000,21450,22230,23010,23790,24570], CPT5:[15000,21450,22270,23090,23910,24730], CPT10:[15000,21450,22350,23250,24150,25050],
@@ -309,10 +329,11 @@ const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Ag
 const ACT=['h','min','dia','hbd','sick','late','oob','al','woff','sim','stat','vto'];
 const NUM=[...ACT,'pt','vol','addReg','addCom','union','altre','progPrev','irpefPrev'];
 const $=id=>document.getElementById(id);
-const DEF={month:11,year:2026,rank:'JFO',cptGroup:'CPT0',newCpt:false,roles:[],pt:100,h:0,min:0,dia:0,hbd:0,sick:0,late:0,oob:0,al:0,woff:0,sim:0,stat:0,vto:0,vol:3,addReg:0,addCom:0,union:0,altre:0,progPrev:0,irpefPrev:0,upl:true};
+const DEF={month:11,year:2026,rank:'JFO',cptGroup:'CPT0',newCpt:false,roles:[],pt:100,h:0,min:0,dia:0,hbd:0,sick:0,late:0,oob:0,al:0,woff:0,sim:0,stat:0,vto:0,vol:3,addReg:0,addCom:0,union:0,altre:0,progPrev:0,irpefPrev:0,upl:false,v:2};
 let S={...DEF};
 try{ const s=JSON.parse(localStorage.getItem('busta-pilota')||'null'); if(s) S={...DEF,...s}; }catch(e){}
 if (!S.after24 || typeof S.after24!=='object') S.after24={};
+if (S.v!==2){ S.upl=false; S.v=2; }
 const curKey=()=>S.year+'-'+S.month;
 const prevKey=()=>S.month===1 ? (S.year-1)+'-12' : S.year+'-'+(S.month-1);
 MESI.forEach((m,i)=>$('month').add(new Option(m,i+1)));
@@ -320,7 +341,7 @@ for(let y=2025;y<=2031;y++) $('year').add(new Option(y,y));
 function load(){
   $('month').value=S.month; $('year').value=S.year; $('cptGroup').value=S.cptGroup; $('newCpt').checked=S.newCpt;
   NUM.forEach(k=>$(k).value=S[k]);
-  $('upl').checked = S.upl!==false;
+  $('upl').checked = !!S.upl;
   $('vto24').value = S.after24[curKey()]||0;
   ['LTC','TRI','TRE','LCC','SFI'].forEach(r=>$('role-'+r).checked=S.roles.includes(r));
 }
@@ -387,11 +408,63 @@ function render(){
   h+=`<tr><td>Contributo azienda 2%</td><td class="n mut">${eur(o.volAz)}</td></tr>`;
   h+=`<tr class="tot"><td>Totale versato nel mese</td><td class="n mut">${eur(o.fondoTot)}</td></tr>`;
   $('tbl').innerHTML=h;
+  const pmN=MESI[pmI].toLowerCase(), info=[['Grado',S.rank==='CPT'?'CPT '+$('cptGroup').selectedOptions[0].text:S.rank],['Roster di',pmN],
+    ['Ore IVO',fmtH((+S.h||0)+(+S.min||0)/60)+(S.upl?' (+6,1%)':'')],['Diarie',S.dia],['HBD',S.hbd],['Malattia',S.sick],['Ferie',S.al],
+    ['Soste notturne',S.oob],['Late landing',S.late],['WOFF',S.woff],['SIM',S.sim],['VTO',Math.max(0,(+S.vto||0)-v24)+carry]];
+  $('pinfo').innerHTML=info.filter(([k,v])=>k==='Grado'||k==='Roster di'||k==='Ore IVO'||+v).map(([k,v])=>`<div>${k}: <b>${v}</b></div>`).join('');
   try{ localStorage.setItem('busta-pilota',JSON.stringify(S)); }catch(e){}
 }
 document.addEventListener('input',e=>{ if(e.target.closest('.panel') && e.target.type!=='file'){ read(e); render(); } });
 document.addEventListener('change',e=>{ if(e.target.closest('.panel') && e.target.type!=='file'){ read(e); render(); } });
 $('rank').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; S.rank=b.dataset.r; render(); });
+let DL=null;
+const loadJsPdf=()=>window.jspdf?Promise.resolve():new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload=ok; s.onerror=ko; document.head.appendChild(s); });
+async function pdfFile(){
+  await loadJsPdf();
+  const {jsPDF}=window.jspdf, d=new jsPDF({unit:'mm',format:'a4'});
+  const T=x=>String(x).replace(/−/g,'-').replace(/\s+/g,' ').trim();
+  const G=[22,140,84], INK=[18,38,28], MUT=[90,110,99], NEG=[178,64,47];
+  let y=18; const L=15, Rx=195;
+  d.setFont('helvetica','bold'); d.setFontSize(16); d.setTextColor(...INK); d.text(T($('ttl').textContent),L,y); y+=6;
+  d.setFont('helvetica','normal'); d.setFontSize(9); d.setTextColor(...MUT); d.text(T(document.querySelector('.sub').textContent),L,y); y+=3;
+  d.setDrawColor(...G); d.setLineWidth(0.8); d.line(L,y,Rx,y); y+=9;
+  d.setFont('helvetica','bold'); d.setFontSize(9); d.setTextColor(...MUT); d.text(T('NETTO IN BUSTA · '+$('resMonth').textContent.toUpperCase()),L,y);
+  d.setFontSize(20); d.setTextColor(...G); d.text(T($('net').textContent),Rx,y+1,{align:'right'}); y+=4;
+  d.setDrawColor(...INK); d.setLineWidth(0.4); d.line(L,y,Rx,y); y+=6;
+  [['LORDO','kGross'],['IMPONIBILE','kTax'],['ESENTE','kFree']].forEach(([k,id],i)=>{ const x=L+i*60; d.setFont('helvetica','normal'); d.setFontSize(7.5); d.setTextColor(...MUT); d.text(k,x,y); d.setFont('helvetica','bold'); d.setFontSize(10); d.setTextColor(...INK); d.text(T($(id).textContent),x,y+5); });
+  y+=11;
+  d.setFontSize(8); [...$('pinfo').children].forEach((el,i)=>{ const x=L+(i%3)*60; if(i&&i%3===0) y+=4.5; d.setFont('helvetica','normal'); d.setTextColor(...MUT); d.text(T(el.textContent),x,y); });
+  y+=3; d.setDrawColor(213,230,220); d.setLineWidth(0.2); d.line(L,y,Rx,y); y+=6;
+  for(const tr of $('tbl').rows){
+    if(y>282){ d.addPage(); y=18; }
+    const c0=tr.cells[0], amt=tr.cells[1]?T(tr.cells[1].textContent):'';
+    if(tr.classList.contains('sec')){ y+=2; d.setFont('helvetica','bold'); d.setFontSize(8); d.setTextColor(...G); d.text(T(c0.textContent).toUpperCase(),L,y); y+=5; continue; }
+    const lab=T([...c0.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ')), note=c0.querySelector('small'), tag=c0.querySelector('.tag');
+    const tot=tr.classList.contains('tot');
+    if(tot){ d.setDrawColor(213,230,220); d.setLineWidth(0.2); d.line(L,y-3.6,Rx,y-3.6); }
+    d.setFont('helvetica',tot?'bold':'normal'); d.setFontSize(9.5); d.setTextColor(...INK); d.text(lab+(tag?'  ['+T(tag.textContent)+']':''),L,y);
+    d.setTextColor(...(amt.startsWith('-')?NEG:(tr.cells[1]&&tr.cells[1].querySelector('.pos,.mut')&&!tot?(tr.cells[1].querySelector('.mut')?MUT:G):INK)));
+    d.text(amt,Rx,y,{align:'right'});
+    if(note && T(note.textContent)){ d.setFont('helvetica','normal'); d.setFontSize(7); d.setTextColor(...MUT); d.text(T(note.textContent),L,y+3.4); y+=3.4; }
+    y+=5.4;
+  }
+  y+=3; d.setFont('helvetica','normal'); d.setFontSize(7.5); d.setTextColor(...MUT);
+  d.text('Stima calcolata con Busta Paga Pilota sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
+  return d.output('arraybuffer');
+}
+$('pdf').addEventListener('click',async()=>{
+  const name=`Busta paga ${MESI[S.month-1]} ${S.year}`;
+  if(DL){
+    const b=$('pdf'), lab=b.textContent; b.textContent='Preparo…'; b.disabled=true;
+    try{ await DL.save({filename:name+'.pdf',data:await pdfFile()}); }
+    catch(e){ if(e && (e.code==='unavailable'||e.code==='host_unavailable')) b.hidden=true; }
+    finally{ b.textContent=lab; b.disabled=false; }
+    return;
+  }
+  const t=document.title; document.title=name; try{ window.print(); }catch(e){} setTimeout(()=>document.title=t,1000);
+});
+if (/claude|anthropic/.test(location.hostname) || location.protocol==='about:') $('pdf').hidden=true;
+(async()=>{ if(typeof claude==='undefined'||!claude||!claude.use) return; try{ DL=await claude.use('downloads'); }catch(e){} if(DL) $('pdf').hidden=false; })();
 $('reset').addEventListener('click',()=>{ ACT.forEach(k=>S[k]=0); load(); render(); });
 load(); render();
 
@@ -400,38 +473,202 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !/claude|ant
   window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
 
-// ===== Import roster da screenshot: solo dentro Claude (busta del mese M = roster di M−1) =====
-const MESI_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const DUTY=['FLT','SD','GD','AD','TRNG','GT','DH','CHECK'];
-(async()=>{
-  if (typeof claude==='undefined' || !claude || !claude.use) return;
-  let sample=null; try{ sample=await claude.use('sample'); }catch(e){}
-  if(!sample) return;
-  try{ const lim=await sample.limits(); if(lim && lim.images===false) return; }catch(e){}
-  $('impBox').hidden=false;
-  $('rosterFile').addEventListener('change', async ev=>{
-    const files=[...ev.target.files]; ev.target.value=''; if(!files.length) return;
-    const pm=S.month===1?12:S.month-1, py=S.month===1?S.year-1:S.year, nd=new Date(py,pm,0).getDate();
-    const msg=$('impMsg'); msg.textContent=`Leggo il roster di ${MESI[pm-1].toLowerCase()} ${py}…`;
-    const prompt=`These images are screenshots of an airline pilot's roster calendar app (months stacked vertically, weeks Mon-Sun). Look only at the month titled "${MESI_EN[pm-1]} ${py}" (${nd} days) and ignore every other month. For each day list the duty codes shown in its cell, left to right, using: FLT = dark-blue cell with a number and a plane (flight duty), or the dark-blue part of a split cell with a number; HSBY = light-blue "HSBY" cell, or the plain light-blue part of a split cell; SD special duty; GD ground duty; AD airport duty; TRNG training (purple); GT ground transportation (gold/brown); DH deadhead (peach); CHECK = diagonal-striped cell; OFF day off (a yellow mark on OFF is still OFF); L leave; SICK; VTO (green); UL unpaid leave. Also read the "Flight time" written to the right of that month's title. If that month is not in the images set found to false; omit days whose cell is cut off or not visible. Reply with JSON only, like {"found":true,"flightTime":"63h 20m","days":[{"d":1,"codes":["OFF"]},{"d":2,"codes":["HSBY","FLT"]}]}`;
-    try{
-      const r=await sample.json(prompt,{images:files,modelTier:'default'});
-      if(!r || !r.found || !Array.isArray(r.days)){ msg.textContent=`Non trovo ${MESI[pm-1].toLowerCase()} ${py} negli screenshot: carica quelli di quel mese.`; return; }
-      const c={dia:0,hbd:0,sick:0,al:0,vto:0}; let seen=0;
-      r.days.forEach(x=>{ const d=+x.d, k=Array.isArray(x.codes)?x.codes.map(s=>String(s).toUpperCase()):[];
-        if(!(d>=1&&d<=nd) || !k.length) return; seen++;
-        if(k.some(s=>DUTY.includes(s))) c.dia++; else if(k.includes('HSBY')) c.hbd++;
-        if(k.includes('SICK')) c.sick++; if(k.includes('L')) c.al++; if(k.includes('VTO')||k.includes('UL')) c.vto++; });
-      const ft=String(r.flightTime||'').match(/(\d+)\s*h\D*(\d+)?/);
-      if(ft){ S.h=+ft[1]; S.min=+(ft[2]||0); S.upl=true; }
-      Object.assign(S,{dia:c.dia,hbd:c.hbd,sick:c.sick,al:c.al});
-      const vtoSame = py>2026 || (py===2026 && pm>=11);
-      if(!vtoSame) S.vto=c.vto;
-      load(); render();
-      msg.textContent=`Roster ${MESI[pm-1].toLowerCase()} ${py} → busta ${MESI[S.month-1].toLowerCase()}: ${ft?ft[1]+':'+String(+(ft[2]||0)).padStart(2,'0')+' h (+6,1%)':'ore non lette'}, ${c.dia} diarie, ${c.hbd} HBD, ${c.al} ferie, ${c.sick} malattia`+(vtoSame&&c.vto?`; ${c.vto} VTO nel roster vanno nella busta di ${MESI[pm-1].toLowerCase()}`:'')+`. Letti ${seen}/${nd} giorni: controlla i valori; soste notturne e late landing vanno a mano.`;
-    }catch(err){ msg.textContent = err && err.code==='rate_limited' ? 'Troppe richieste: riprova tra poco.' : (err && err.code==='not_granted' ? 'Lettura immagini non autorizzata.' : 'Lettura non riuscita: inserisci i valori a mano.'); }
-  });
+// ===== Import roster da screenshot: lettura locale, funziona anche offline (busta del mese M = roster di M−1) =====
+// Lettore locale degli screenshot del calendario roster (nessuna rete, nessuna IA).
+// img = {width, height, data: RGBA}
+// Lettore locale degli screenshot del calendario roster (nessuna rete, nessuna IA).
+// img = {width, height, data: RGBA}
+const RosterReader = (()=>{
+  const px=(img,x,y)=>{ x=Math.round(x); y=Math.round(y); const i=(y*img.width+x)*4, d=img.data; return [d[i],d[i+1],d[i+2]]; };
+  const lum=c=>0.299*c[0]+0.587*c[1]+0.114*c[2];
+  let DARK=false;
+  const near=(c,t,e)=>Math.abs(c[0]-t[0])<=e&&Math.abs(c[1]-t[1])<=e&&Math.abs(c[2]-t[2])<=e;
+  const isWhite=c=>DARK ? near(c,[33,34,37],3) : (c[0]>=251&&c[1]>=251&&c[2]>=251);   // sfondo della card
+  const isPage=c=>DARK ? near(c,[24,25,28],3) : (!isWhite(c)&&c[0]>=238&&c[1]>=238&&c[2]>=238&&Math.abs(c[0]-c[2])<8);
+  const ink=c=>DARK ? lum(c)>140 : lum(c)<110;   // testo del titolo
+  function theme(img){ const s=img.width/1080, v=[]; for(let y=img.height*0.2;y<img.height*0.8;y+=23) v.push(lum(px(img,60*s,y))); v.sort((a,b)=>a-b); DARK=v[v.length>>1]<80; return DARK; }
+  function cls(c){
+    const [r,g,b]=c;
+    if (b>100 && b-r>70 && g<150 && r<120) return 'FLT';                        // blu scuro (volo)
+    if (b>225 && r>140 && r<200 && g>180 && g<225) return 'HSBY';       // azzurro standby
+    if (b>240 && r>205 && r<240 && g>225 && g<248) return 'SD';         // azzurrino (SD/GD)
+    if (g>r+40 && g>b+40) return 'VTO';                                // verde
+    if (r>80 && b>50 && g<40 && r>g+50) return 'TRNG';                 // viola
+    if (r>110 && g>80 && b<50 && r>b+80) return (r>200&&g>150)?'Y':'GT'; // oro (GT) / giallo disponibilita'
+    if (r>235 && g>190 && g<230 && b>140 && b<200) return 'DH';         // pesca
+    if (Math.abs(r-g)<9 && Math.abs(g-b)<9 && r>185 && r<228) return 'GREY';
+    return null;
+  }
+  function cards(img){
+    const s=img.width/1080, x=60*s, out=[];
+    // barra di navigazione in basso: stesso colore della card, sotto l'ultima striscia di sfondo pagina
+    let H=img.height, yy=img.height-1;
+    while(yy>0 && !isWhite(px(img,10*s,yy))) yy--;
+    while(yy>0 && isWhite(px(img,10*s,yy))) yy--;
+    if(yy>img.height*0.5 && isPage(px(img,10*s,yy))) H=yy+1;
+    let y=0;
+    while(y<H){
+      if(!isWhite(px(img,x,y))){ y++; continue; }
+      const y0=y; while(y<H && isWhite(px(img,x,y))) y++;
+      const y1=y-1;
+      if (y1-y0>150*s){
+        const above=y0>0?px(img,x,y0-2):null, below=y1<H-2?px(img,x,y1+2):null; // y1<H-2: card tagliata dalla barra
+        out.push({top:y0,bottom:y1,topVisible:!!above&&isPage(above),bottomVisible:!!below&&isPage(below)});
+      }
+    }
+    return out;
+  }
+  function chipRows(img,card){
+    const s=img.width/1080, runs=[];
+    for(let k=0;k<7;k++) for(const dx of [-38,30]){
+      const cx=(132+136.33*k)*s, x=cx+dx*s;
+      let y=card.top, cur=null, gap=0;
+      for(;y<=card.bottom;y++){
+        const c=cls(px(img,x,y));
+        if(c && c!=='Y'){ if(!cur) cur={k,y0:y,y1:y}; else cur.y1=y; gap=0; }
+        else if(cur){ if(++gap>6*s){ if(cur.y1-cur.y0>40*s) runs.push(cur); cur=null; gap=0; } }
+      }
+      if(cur && cur.y1-cur.y0>40*s) runs.push(cur);
+    }
+    runs.sort((a,b)=>a.y0-b.y0);
+    const uniq=[]; for(const r of runs){ const u=uniq.find(q=>q.k===r.k && r.y0<=q.y1 && r.y1>=q.y0); if(u){ u.y0=Math.min(u.y0,r.y0); u.y1=Math.max(u.y1,r.y1); } else uniq.push({...r}); }
+    runs.length=0; runs.push(...uniq);
+    const rows=[];
+    for(const r of runs){
+      const m=(r.y0+r.y1)/2, row=rows.find(q=>Math.abs(q.m-m)<30*s);
+      if(row) row.chips.push(r); else rows.push({m,chips:[r]});
+    }
+    rows.sort((a,b)=>a.m-b.m);
+    return rows.map(row=>{ const cells={}; row.chips.forEach(ch=>cells[ch.k]=classify(img,ch)); return cells; });
+  }
+  function classify(img,ch){
+    const s=img.width/1080, cx=(132+136.33*ch.k)*s, hw=51*s, h=ch.y1-ch.y0;
+    const yl=ch.y0+0.2*h, seq=[]; let last=null, len=0;
+    for(let x=cx-hw+9*s;x<=cx+hw-9*s;x++){
+      const c=cls(px(img,x,yl));
+      if(c===last) len++; else { if(last && len>=6*s && seq[seq.length-1]!==last) seq.push(last); last=c; len=1; }
+    }
+    if(last && len>=6*s && seq[seq.length-1]!==last) seq.push(last);
+    const codes=seq.filter(c=>c&&c!=='Y');
+    if(codes.length===1 && codes[0]==='GREY') return [greyText(img,ch)];
+    return codes.map(c=>c==='GREY'?'OFF':c);
+  }
+  function greyText(img,ch){
+    const s=img.width/1080, cx=(132+136.33*ch.k)*s, hw=51*s, h=ch.y1-ch.y0;
+    let runs=0, inRun=false, gap=0, first=-1, lastX=-1;
+    for(let x=Math.round(cx-hw+6*s);x<=cx+hw-6*s;x++){
+      let dark=false;
+      for(let y=ch.y0+0.3*h;y<=ch.y0+0.72*h;y++){ if(lum(px(img,x,y))<95){ dark=true; break; } }
+      if(dark){ if(!inRun){ runs++; inRun=true; } gap=0; if(first<0) first=x; lastX=x; }
+      else if(inRun && ++gap>=1) inRun=false;
+    }
+    const w=(lastX-first)/s;
+    if(runs===0) return 'OFF';
+    if(runs===1 || w<22) return 'L';
+    if(runs>=4) return 'SICK';
+    return 'OFF';
+  }
+  // ---- cifre del "Flight time" (OCR a modelli sul carattere dell'app) ----
+  function titleGlyphs(img,card){
+    const s=img.width/1080, ya=Math.max(0,card.top-140*s), yb=card.top-4*s, xa=560*s, xb=1050*s;
+    const dark=(x,y)=>ink(px(img,x,y));
+    let t=1e9,b=-1;
+    for(let y=ya;y<yb;y++) for(let x=xa;x<xb;x+=2) if(dark(x,y)){ t=Math.min(t,y); b=Math.max(b,y); }
+    if(b<0) return null;
+    const cols=[]; for(let x=Math.round(xa);x<xb;x++){ let d=false; for(let y=t;y<=b;y++) if(dark(x,y)){ d=true; break; } cols.push(d); }
+    const gl=[]; let st=-1;
+    cols.forEach((d,i)=>{ if(d&&st<0) st=i; if(!d&&st>=0){ gl.push([st,i-1]); st=-1; } });
+    if(st>=0) gl.push([st,cols.length-1]);
+    const glyphs=gl.map(([a,b2])=>{ const x0=Math.round(xa)+a, x1=Math.round(xa)+b2; let gt=1e9,gb=-1;
+      for(let y=t;y<=b;y++) for(let x=x0;x<=x1;x++) if(dark(x,y)){ gt=Math.min(gt,y); gb=Math.max(gb,y); }
+      return {x0,x1,t:gt,b:gb}; });
+    const words=[]; let cur=[];
+    glyphs.forEach((g,i)=>{ if(i && g.x0-glyphs[i-1].x1>9*s){ words.push(cur); cur=[]; } cur.push(g); });
+    if(cur.length) words.push(cur);
+    return {words, feat:g=>feature(img,g,dark), lineT:t, lineB:b};
+  }
+  function feature(img,g,dark){
+    const W=8,Hh=12,f=[]; const gw=g.x1-g.x0+1, gh=g.b-g.t+1;
+    for(let j=0;j<Hh;j++) for(let i=0;i<W;i++){
+      let n=0,c=0;
+      for(let y=g.t+j*gh/Hh;y<g.t+(j+1)*gh/Hh;y++) for(let x=g.x0+i*gw/W;x<g.x0+(i+1)*gw/W;x++){ c++; if(dark(x,y)) n++; }
+      f.push(c?n/c:0);
+    }
+    f.push(gw/gh); return f;
+  }
+  let TPL=null;
+  function nearest(f){ let best=null,bd=1e9; for(const [ch,t] of Object.entries(TPL)){ let d=0; for(let i=0;i<t.length;i++) d+=Math.abs((i===t.length-1?3:1)*(t[i]-f[i])); if(d<bd){ bd=d; best=ch; } } return best; }
+  function readHours(img,card){
+    if(!TPL || !card.topVisible) return null;
+    const T=titleGlyphs(img,card); if(!T || T.words.length<2) return null;
+    const w=T.words.slice(-2);
+    const num=ws=>ws.slice(0,-1).map(g=>nearest(T.feat(g))).join('');
+    const h=num(w[0]), m=num(w[1]);
+    if(!/^\d+$/.test(h)||!/^\d+$/.test(m)) return null;
+    return {h:+h,min:+m};
+  }
+  // ---- lettura completa per un mese ----
+  function read(imgs,year,month){ // month 1..12 del roster
+    const start=(new Date(year,month-1,1).getDay()+6)%7, nd=new Date(year,month,0).getDate(), nRows=Math.ceil((start+nd)/7);
+    const days={}, tail=[]; let hours=null, cand=0;
+    for(const img of imgs){
+      theme(img);
+      for(const card of cards(img)){
+        const rows=chipRows(img,card); if(!rows.length) continue;
+        const firstCols=Object.keys(rows[0]).map(Number), lastCols=Object.keys(rows[rows.length-1]).map(Number);
+        if(card.topVisible && Math.min(...firstCols)===start){
+          if(card.bottomVisible && (rows.length!==nRows || Math.max(...lastCols)!==(start+nd-1)%7)) continue;
+          cand++; const hr=readHours(img,card); if(hr) hours=hr;
+          rows.forEach((cells,r)=>{ for(const [c,codes] of Object.entries(cells)){ const d=r*7+(+c)-start+1; if(d>=1&&d<=nd&&codes.length) days[d]=codes; } });
+        } else if(!card.topVisible && card.bottomVisible && Math.max(...lastCols)===(start+nd-1)%7){
+          const off=nRows-rows.length, m={};
+          rows.forEach((cells,r)=>{ for(const [c,codes] of Object.entries(cells)){ const d=(r+off)*7+(+c)-start+1; if(d>=1&&d<=nd&&codes.length) m[d]=codes; } });
+          tail.push(m);
+        }
+      }
+    }
+    if(cand) for(const m of tail){
+      const shared=Object.keys(m).filter(d=>days[d]);
+      if(shared.length && shared.every(d=>days[d].join()===m[d].join())) for(const [d,c] of Object.entries(m)) if(!days[d]) days[d]=c;
+    }
+    return {found:cand>0, days, nd, hours};
+  }
+  function setTemplates(t){ TPL=t; }
+  return {read, cards, chipRows, titleGlyphs, setTemplates, theme};
 })();
+RosterReader.setTemplates({"0":[0,0.25,0.75,1,1,0.5,0,0,0.25,1,0.25,0,0,0.75,0.75,0.25,0.75,0.5,0,0,0,0,1,0.5,1,0.5,0,0,0,0,1,1,1,0,0,0,0,0,0.75,1,1,0,0,0,0,0,0.5,1,1,0,0,0,0,0,0.5,1,1,0,0,0,0,0,0.75,1,1,0.5,0,0,0,0,1,1,0.75,0.5,0,0,0,0,1,0.75,0.25,1,0.25,0,0,0.75,0.75,0.25,0,0.5,1,1,1,0.75,0.25,0,0.61],"1":[0,0,0.5,0.5,0.5,1,1,1,1,1,1,0.5,0.5,0.5,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0.36],"2":[0,0.5,0.75,1,0.75,0.5,0,0,0.5,0.75,0.25,0,0.25,0.75,0.75,0,1,0.25,0,0,0,0,1,0,0.5,0,0,0,0,0,1,0,0,0,0,0,0,0.25,1,0,0,0,0,0,0.5,1,0.25,0,0,0,0,0.25,1,0.75,0,0,0,0,0,0.75,0.75,0.25,0,0,0,0,0.75,0.75,0,0,0,0,0,0.75,0.75,0,0,0,0,0,0.5,1,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0.65],"3":[0,0.5,1,1,1,0.5,0,0,0.5,0.75,0.25,0,0,0.75,0.75,0.25,1,0.25,0,0,0,0,1,0.5,0,0,0,0,0,0,1,0.5,0,0,0,0,0,0.75,0.75,0.25,0,0,1,1,1,0.75,0,0,0,0,0,0,0.25,0.75,0.75,0.25,0,0,0,0,0,0.25,1,0.5,0,0,0,0,0,0,1,1,1,0,0,0,0,0,1,0.75,0.75,0.75,0,0,0,0.75,1,0.5,0,0.5,1,1,1,0.75,0.25,0,0.61],"4":[0,0,0,0,0.25,1,0.5,0,0,0,0,0,0.75,1,0.5,0,0,0,0,0.25,0.75,1,0.5,0,0,0,0,1,0.25,1,0.5,0,0,0,0.75,0.5,0,1,0.5,0,0,0.25,0.75,0,0,1,0.5,0,0,1,0.25,0,0,1,0.5,0,0.25,0.75,0,0,0,1,0.5,0,1,0.75,0.5,0.5,0.5,1,1,0.5,0,0,0,0,0,1,0.75,0,0,0,0,0,0,1,0.5,0,0,0,0,0,0,1,0.5,0,0.7],"5":[0.25,1,1,1,1,1,1,1,0.5,1,0.75,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0,0.5,0.75,0.5,0.75,0.75,0.5,0.25,0,0.5,0.75,0.5,0.5,0.5,0.75,1,0.75,0,0,0,0,0,0,0.75,1,0,0,0,0,0,0,0.5,1,0,0,0,0,0,0,0.5,1,1,0,0,0,0,0,0.5,1,0.75,0.75,0.25,0,0,0.25,1,0.75,0,0.75,1,1,1,1,0.25,0,0.57],"6":[0,0,0,0.25,0.5,0.75,0,0,0,0.25,1,1,0.5,0.25,0,0,0,1,0.25,0,0,0,0,0,0.5,0.75,0,0,0,0,0,0,0.5,0.5,0.5,0.75,1,0.5,0.25,0,1,1,0.5,0.25,0,0.75,1,0.5,1,0.5,0,0,0,0,1,1,1,0.5,0,0,0,0,0.75,1,0.75,0.5,0,0,0,0,0.5,1,0.5,0.75,0,0,0,0,0.75,1,0,1,0.25,0,0,0.25,1,0.5,0,0.25,0.75,1,1,0.75,0.25,0,0.61],"7":[0.75,1,1,1,1,1,1,1,0,0,0,0,0,0,0.5,1,0,0,0,0,0,0,0.75,0.5,0,0,0,0,0,0,1,0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0.5,1,0.25,0,0,0,0,0,1,0.75,0,0,0,0,0,0.25,1,0.5,0,0,0,0,0,0.75,0.5,0,0,0,0,0,0.25,1,0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0,1,0.25,0,0,0,0,0.65],"8":[0,0.25,0.75,1,1,0.5,0,0,0.25,1,0.25,0,0,0.75,0.75,0.25,0.5,0.5,0,0,0,0,1,0.5,0.5,0.5,0,0,0,0,1,0.5,0.25,1,0,0,0,0.75,0.75,0.25,0,0.5,1,1,1,1,0,0,0.25,1,0.25,0,0,0.75,0.75,0.25,0.75,0.75,0,0,0,0.25,1,0.5,1,0.25,0,0,0,0,0.75,1,1,0.25,0,0,0,0,1,1,0.5,0.75,0,0,0,0.25,1,0.5,0,0.5,1,1,1,0.75,0.25,0,0.61],"9":[0,0.5,1,1,1,0.5,0,0,0.5,1,0.25,0,0.25,0.75,0.5,0,1,0.25,0,0,0,0.25,1,0.5,1,0,0,0,0,0,1,0.75,1,0,0,0,0,0,1,1,0.75,0.5,0,0,0,0.25,1,1,0.25,1,0.5,0.5,0.5,0.75,1,0.5,0,0.75,1,1,1,0.25,1,0.5,0,0,0,0,0,0,1,0.5,0,0,0,0,0,0.75,0.5,0,0,0,0,0.25,0.75,0.75,0,0,0,0.5,1,0.75,0.5,0,0,0,0.61]});
+$('impBox').hidden=false;
+const toImg=f=>new Promise((ok,ko)=>{ const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0); URL.revokeObjectURL(u); ok(x.getImageData(0,0,c.width,c.height)); }; im.onerror=()=>{ URL.revokeObjectURL(u); ko(); }; im.src=u; });
+const DUTY=['FLT','SD','TRNG','GT','DH'];
+$('rosterFile').addEventListener('change', async ev=>{
+  const files=[...ev.target.files]; ev.target.value=''; if(!files.length) return;
+  const pm=S.month===1?12:S.month-1, py=S.month===1?S.year-1:S.year;
+  const msg=$('impMsg'); msg.textContent=`Leggo il roster di ${MESI[pm-1].toLowerCase()} ${py}…`;
+  try{
+    const imgs=[]; for(const f of files) imgs.push(await toImg(f));
+    const r=RosterReader.read(imgs,py,pm);
+    if(!r.found){
+      msg.textContent = `Non trovo ${MESI[pm-1].toLowerCase()} ${py}: carica lo screenshot in cui si vedono il titolo del mese e il calendario.`;
+      return;
+    }
+    const c={dia:0,hbd:0,sick:0,al:0,vto:0}, seen=Object.keys(r.days).length;
+    for(const k of Object.values(r.days)){
+      if(k.some(s=>DUTY.includes(s))) c.dia++; else if(k.includes('HSBY')) c.hbd++;
+      if(k.includes('SICK')) c.sick++; if(k.includes('L')) c.al++; if(k.includes('VTO')) c.vto++;
+    }
+    if(r.hours){ S.h=r.hours.h; S.min=r.hours.min; }
+    Object.assign(S,{dia:c.dia,hbd:c.hbd,sick:c.sick,al:c.al});
+    const vtoSame = py>2026 || (py===2026 && pm>=11);
+    if(!vtoSame) S.vto=c.vto;
+    load(); render();
+    msg.textContent=`Roster ${MESI[pm-1].toLowerCase()} ${py} → busta ${MESI[S.month-1].toLowerCase()}: `
+      + (r.hours?`${r.hours.h}:${String(r.hours.min).padStart(2,'0')} h`+(S.upl?' (+6,1%)':''):'ore non lette, inseriscile a mano')
+      + `, ${c.dia} diarie, ${c.hbd} HBD, ${c.al} ferie, ${c.sick} malattia`
+      + (vtoSame&&c.vto?`; ${c.vto} VTO nel roster vanno nella busta di ${MESI[pm-1].toLowerCase()}`:'')
+      + `. Letti ${seen}/${r.nd} giorni`+(seen<r.nd?' (carica anche lo screenshot con i giorni mancanti)':'')
+      + '. Ogni late landing aggiunge 1 diaria; soste notturne e late landing vanno a mano.';
+  }catch(e){ msg.textContent='Lettura non riuscita: inserisci i valori a mano.'; }
+});
 })();
 </script>
 </body>
