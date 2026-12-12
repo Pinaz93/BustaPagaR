@@ -185,9 +185,9 @@ tr.tot td.n{font-weight:600}
       <section class="panel" aria-labelledby="h-ded">
         <h2 id="h-ded">Trattenute personali</h2>
         <div class="row"><div><span class="lab">Contributo Fondaereo %</span><span class="rate">2% + aggiuntivo · azienda 2% se ≥ 2%</span></div><input type="number" id="vol" min="0" step="0.5"></div>
-        <div class="row"><div><span class="lab">Addizionale regionale €</span><span class="rate">rata dalla busta · di solito marzo–novembre</span></div><input type="number" id="addReg" min="0" step="0.01"></div>
-        <div class="row"><div><span class="lab">Addizionale comunale €</span><span class="rate">rata AP + acconto 30%</span></div><input type="number" id="addCom" min="0" step="0.01"></div>
-        <div class="row"><div><span class="lab">Quota sindacale €</span></div><input type="number" id="union" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Addizionale regionale €</span><span class="rate">rata dalla busta · di solito marzo–novembre · resta anche nei mesi dopo</span></div><input type="number" id="addReg" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Addizionale comunale €</span><span class="rate">rata AP + acconto 30% · resta anche nei mesi dopo</span></div><input type="number" id="addCom" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Quota sindacale €</span><span class="rate">resta anche nei mesi dopo, finché non la cambi</span></div><input type="number" id="union" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">Altre trattenute €</span><span class="rate">recuperi IRPEF, rate, ecc.</span></div><input type="number" id="altre" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">Imp. fisc. progressivo €</span><span class="rate">"IMP. FISC. PROG." della busta precedente · rende esatte le detrazioni</span></div><input type="number" id="progPrev" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">IRPEF progressiva €</span><span class="rate">"IRPEF PROGR." della busta di novembre · serve solo a dicembre per il conguaglio</span></div><input type="number" id="irpefPrev" min="0" step="0.01"></div>
@@ -336,6 +336,13 @@ if (!S.after24 || typeof S.after24!=='object') S.after24={};
 if (S.v!==2){ S.upl=false; S.v=2; }
 const curKey=()=>S.year+'-'+S.month;
 const prevKey=()=>S.month===1 ? (S.year-1)+'-12' : S.year+'-'+(S.month-1);
+const DEDK=['addReg','addCom','union'];
+if (!S.ded || typeof S.ded!=='object') S.ded={};
+if (!S.dedBase) S.dedBase={addReg:S.addReg||0,addCom:S.addCom||0,union:S.union||0};
+function getDed(){ const cur=S.year*12+S.month; let best=null,bv=-1;
+  for(const k of Object.keys(S.ded)){ const [y,m]=k.split('-').map(Number), v=y*12+m; if(v<=cur && v>bv){ bv=v; best=k; } }
+  return best ? S.ded[best] : S.dedBase; }
+Object.assign(S,getDed());
 MESI.forEach((m,i)=>$('month').add(new Option(m,i+1)));
 for(let y=2025;y<=2031;y++) $('year').add(new Option(y,y));
 function load(){
@@ -350,7 +357,12 @@ function read(e){
   NUM.forEach(k=>{ const v=parseFloat($(k).value); S[k]=isFinite(v)?v:0; });
   S.upl=$('upl').checked;
   S.roles=['LTC','TRI','TRE','LCC','SFI'].filter(r=>$('role-'+r).checked);
-  if (e && (e.target.id==='month' || e.target.id==='year')) $('vto24').value = S.after24[curKey()]||0;
+  if (e && (e.target.id==='month' || e.target.id==='year')){
+    $('vto24').value = S.after24[curKey()]||0;
+    const d=getDed(); DEDK.forEach(k=>{ S[k]=+d[k]||0; $(k).value=S[k]; });
+  } else if (e && DEDK.includes(e.target.id)){
+    S.ded[curKey()]={addReg:S.addReg,addCom:S.addCom,union:S.union};
+  }
   else { const v=parseFloat($('vto24').value); S.after24[curKey()] = isFinite(v)&&v>0 ? v : 0; }
 }
 const neg=x=>`<span class="neg">−${eur(Math.abs(x))}</span>`;
@@ -478,6 +490,8 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !/claude|ant
 // img = {width, height, data: RGBA}
 // Lettore locale degli screenshot del calendario roster (nessuna rete, nessuna IA).
 // img = {width, height, data: RGBA}
+// Lettore locale degli screenshot del calendario roster (nessuna rete, nessuna IA).
+// img = {width, height, data: RGBA}
 const RosterReader = (()=>{
   const px=(img,x,y)=>{ x=Math.round(x); y=Math.round(y); const i=(y*img.width+x)*4, d=img.data; return [d[i],d[i+1],d[i+2]]; };
   const lum=c=>0.299*c[0]+0.587*c[1]+0.114*c[2];
@@ -492,6 +506,7 @@ const RosterReader = (()=>{
     if (b>100 && b-r>70 && g<150 && r<120) return 'FLT';                        // blu scuro (volo)
     if (b>225 && r>140 && r<200 && g>180 && g<225) return 'HSBY';       // azzurro standby
     if (b>240 && r>205 && r<240 && g>225 && g<248) return 'SD';         // azzurrino (SD/GD)
+    if (g>225 && r>165 && r<215 && b>185 && b<230) return 'HSBY';          // verde chiaro: HSBY da confermare
     if (g>r+40 && g>b+40) return 'VTO';                                // verde
     if (r>80 && b>50 && g<40 && r>g+50) return 'TRNG';                 // viola
     if (r>110 && g>80 && b<50 && r>b+80) return (r>200&&g>150)?'Y':'GT'; // oro (GT) / giallo disponibilita'
@@ -539,12 +554,20 @@ const RosterReader = (()=>{
       if(row) row.chips.push(r); else rows.push({m,chips:[r]});
     }
     rows.sort((a,b)=>a.m-b.m);
-    return rows.map(row=>{ const cells={}; row.chips.forEach(ch=>cells[ch.k]=classify(img,ch)); return cells; });
+    return rows.map(row=>{ const cells={}; row.chips.forEach(ch=>{ edges(img,ch); cells[ch.k]=classify(img,ch); }); return cells; });
+  }
+  function edges(img,ch){
+    const s=img.width/1080, y=ch.y0+0.2*(ch.y1-ch.y0), cx=(132+136.33*ch.k)*s;
+    let a=Math.round(cx-38*s), b;
+    { let g=0; while(a-g>1){ if(cls(px(img,a-g-1,y))){ a-=g+1; g=0; } else if(++g>9*s) break; } }
+    b=Math.round(cx-38*s); let g=0;
+    while(b+g<img.width-2){ if(cls(px(img,b+g+1,y))){ b+=g+1; g=0; } else if(++g>9*s) break; }
+    ch.x0=a; ch.x1=b;
   }
   function classify(img,ch){
-    const s=img.width/1080, cx=(132+136.33*ch.k)*s, hw=51*s, h=ch.y1-ch.y0;
+    const s=img.width/1080, h=ch.y1-ch.y0;
     const yl=ch.y0+0.2*h, seq=[]; let last=null, len=0;
-    for(let x=cx-hw+9*s;x<=cx+hw-9*s;x++){
+    for(let x=ch.x0+9*s;x<=ch.x1-9*s;x++){
       const c=cls(px(img,x,yl));
       if(c===last) len++; else { if(last && len>=6*s && seq[seq.length-1]!==last) seq.push(last); last=c; len=1; }
     }
@@ -554,9 +577,9 @@ const RosterReader = (()=>{
     return codes.map(c=>c==='GREY'?'OFF':c);
   }
   function greyText(img,ch){
-    const s=img.width/1080, cx=(132+136.33*ch.k)*s, hw=51*s, h=ch.y1-ch.y0;
+    const s=img.width/1080, h=ch.y1-ch.y0;
     let runs=0, inRun=false, gap=0, first=-1, lastX=-1;
-    for(let x=Math.round(cx-hw+6*s);x<=cx+hw-6*s;x++){
+    for(let x=Math.round(ch.x0+6*s);x<=ch.x1-6*s;x++){
       let dark=false;
       for(let y=ch.y0+0.3*h;y<=ch.y0+0.72*h;y++){ if(lum(px(img,x,y))<95){ dark=true; break; } }
       if(dark){ if(!inRun){ runs++; inRun=true; } gap=0; if(first<0) first=x; lastX=x; }
@@ -583,7 +606,9 @@ const RosterReader = (()=>{
       for(let y=t;y<=b;y++) for(let x=x0;x<=x1;x++) if(dark(x,y)){ gt=Math.min(gt,y); gb=Math.max(gb,y); }
       return {x0,x1,t:gt,b:gb}; });
     const words=[]; let cur=[];
-    glyphs.forEach((g,i)=>{ if(i && g.x0-glyphs[i-1].x1>9*s){ words.push(cur); cur=[]; } cur.push(g); });
+    const gaps=glyphs.slice(1).map((g,i)=>g.x0-glyphs[i].x1).sort((a,b)=>a-b), med=gaps.length?gaps[gaps.length>>1]:3;
+    const lim=Math.max(med*2.2, (b-t)*0.3);
+    glyphs.forEach((g,i)=>{ if(i && g.x0-glyphs[i-1].x1>lim){ words.push(cur); cur=[]; } cur.push(g); });
     if(cur.length) words.push(cur);
     return {words, feat:g=>feature(img,g,dark), lineT:t, lineB:b};
   }
