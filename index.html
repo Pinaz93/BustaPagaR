@@ -163,7 +163,7 @@ tr.tot td.n{font-weight:600}
         <div id="impBox" class="two" style="align-items:center" hidden>
           <label class="btn primary" for="rosterFile" style="display:inline-flex;align-items:center">Importa screenshot roster</label>
           <input type="file" id="rosterFile" accept="image/*" multiple hidden>
-          <span id="impMsg" style="color:var(--muted);font-size:.85rem;flex:1 1 220px">Carica gli screenshot del calendario (anche più di uno, chiari o scuri) in cui si vede il mese prima della busta con il suo titolo.</span>
+          <span id="impMsg" style="color:var(--muted);font-size:.85rem;flex:1 1 220px">Carica gli screenshot del calendario (anche più di uno, chiari o scuri, da Android o iPhone) in cui si vede il mese prima della busta con il suo titolo.</span>
         </div>
         <div class="row"><div><span class="lab">Ore blocco (IVO)</span><span class="rate" id="rt-hfa"></span></div>
           <div class="hm"><input type="number" id="h" min="0" step="1" aria-label="Ore"><span>h</span><input type="number" id="min" min="0" max="59" step="1" aria-label="Minuti"><span>m</span></div></div>
@@ -203,7 +203,7 @@ tr.tot td.n{font-weight:600}
       </div>
       <div id="pinfo" class="pinfo"></div>
       <div style="overflow-x:auto"><table id="tbl"></table></div>
-      <p class="pfoot">Stima calcolata con Busta Paga Pilota v1.6 sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
+      <p class="pfoot">Stima calcolata con Busta Paga Pilota v1.7 sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
     </section>
   </div>
 
@@ -211,7 +211,7 @@ tr.tot td.n{font-weight:600}
     <p><b>Quale mese.</b> Verificato su giugno–novembre 2026: la busta del mese M paga base e IVMG di M, ma ore, diaria, HBD, ferie e malattia del roster di M−1. L'IVO è pagata sul blocco programmato, in media il 6,1% in più del Flight time del roster. Il VTO dal payroll di novembre 2026 va nella busta dello stesso mese; quelli comunicati dopo il 24 passano da soli al mese dopo come «balance».</p>
     <p><b>Come calcola.</b> Base e IVMG da tabelle CLA (aumenti ad aprile). Imponibile: base, HBD, soste notturne, late landing e SIM al 100%; IVMG, IVO, ferie, WOFF e FRA al 50%; diaria esente. INPS su imponibile arrotondato all'euro (FPLD 9,19%, Fondo Volo 3,59%, FIS 0,267%, CIGS 0,30%, Solidarietà 0,167%). IRPEF 2026 a scaglioni 23/33/43% mensilizzati. Detrazioni a giorni (giorni del mese/365) su un reddito annuo stimato come in busta: progressivo della busta precedente + imponibile del mese × mesi rimasti; senza progressivo, mese × 12. VTO: (base + IVMG)/17 al giorno; fino a ottobre 2026 trattenuto il mese dopo, dal payroll di novembre 2026 (memo HR del 03/12/2026) nello stesso mese, salvo assenze comunicate dopo il 24 (per dicembre: dopo il 24 novembre → gennaio). Assenze non pagate: divisore 26.</p>
     <p><b>Limiti.</b> Verificata su giugno–novembre 2026: con il progressivo inserito lo scarto è entro 3 €; senza, fino a 40 €. Per i comandanti il calcolo non è verificato: tariffe dal CLA, 1% INPS aggiuntivo oltre 4.685 €/mese (prima fascia 2026). Tassazione delle indennità di ruolo (FRA) e TFR girato al fondo sono stime. Dicembre include la tredicesima (anche nella base Fondaereo); con progressivo e IRPEF progressiva di novembre l'IRPEF di dicembre è calcolata a conguaglio sull'anno, da confermare con la prima busta di dicembre. Malattia: i 46,55 €/giorno del CLA arrivano nella busta del mese dopo come «Ind. Servizio in Base» (verificato su settembre/ottobre 2026), imponibili al 100% e nella base Fondaereo; non considera indennità INPS né il tetto annuo di 190 giorni (diaria + HBD + malattia).</p>
-    <p id="ver" style="font-size:.75rem;opacity:.75">Versione 1.6 · 12/12/2026</p>
+    <p id="ver" style="font-size:.75rem;opacity:.75">Versione 1.7 · 21/12/2026</p>
   </section>
 </div>
 <script>
@@ -462,7 +462,7 @@ async function pdfFile(){
     y+=5.4;
   }
   y+=3; d.setFont('helvetica','normal'); d.setFontSize(7.5); d.setTextColor(...MUT);
-  d.text('Stima calcolata con Busta Paga Pilota v1.6 sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
+  d.text('Stima calcolata con Busta Paga Pilota v1.7 sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
   return d.output('arraybuffer');
 }
 $('pdf').addEventListener('click',async()=>{
@@ -493,176 +493,175 @@ if ('serviceWorker' in navigator && location.protocol==='https:' && !/claude|ant
 // img = {width, height, data: RGBA}
 // Lettore locale degli screenshot del calendario roster (nessuna rete, nessuna IA).
 // img = {width, height, data: RGBA}
+// Lettore locale degli screenshot del calendario roster (Android e iPhone, chiaro e scuro).
+// Non dipende dalle misure dello schermo: trova le caselle per colore, ricava colonne e righe
+// dalle loro posizioni e impara le cifre dai numeri dei giorni dello stesso screenshot.
 const RosterReader = (()=>{
-  const px=(img,x,y)=>{ x=Math.round(x); y=Math.round(y); const i=(y*img.width+x)*4, d=img.data; return [d[i],d[i+1],d[i+2]]; };
   const lum=c=>0.299*c[0]+0.587*c[1]+0.114*c[2];
-  let DARK=false;
-  const near=(c,t,e)=>Math.abs(c[0]-t[0])<=e&&Math.abs(c[1]-t[1])<=e&&Math.abs(c[2]-t[2])<=e;
-  const isWhite=c=>DARK ? near(c,[33,34,37],3) : (c[0]>=251&&c[1]>=251&&c[2]>=251);   // sfondo della card
-  const isPage=c=>DARK ? near(c,[24,25,28],3) : (!isWhite(c)&&c[0]>=238&&c[1]>=238&&c[2]>=238&&Math.abs(c[0]-c[2])<8);
-  const ink=c=>DARK ? lum(c)>140 : lum(c)<110;   // testo del titolo
-  function theme(img){ const s=img.width/1080, v=[]; for(let y=img.height*0.2;y<img.height*0.8;y+=23) v.push(lum(px(img,60*s,y))); v.sort((a,b)=>a-b); DARK=v[v.length>>1]<80; return DARK; }
-  function cls(c){
-    const [r,g,b]=c;
-    if (b>100 && b-r>70 && g<150 && r<120) return 'FLT';                        // blu scuro (volo)
-    if (b>225 && r>140 && r<200 && g>180 && g<225) return 'HSBY';       // azzurro standby
-    if (b>240 && r>205 && r<240 && g>225 && g<248) return 'SD';         // azzurrino (SD/GD)
-    if (g>225 && r>165 && r<215 && b>185 && b<230) return 'HSBY';          // verde chiaro: HSBY da confermare
-    if (g>r+40 && g>b+40) return 'VTO';                                // verde
-    if (r>80 && b>50 && g<40 && r>g+50) return 'TRNG';                 // viola
-    if (r>110 && g>80 && b<50 && r>b+80) return (r>200&&g>150)?'Y':'GT'; // oro (GT) / giallo disponibilita'
-    if (r>235 && g>190 && g<230 && b>140 && b<200) return 'DH';         // pesca
-    if (Math.abs(r-g)<9 && Math.abs(g-b)<9 && r>185 && r<228) return 'GREY';
+  function cls(r,g,b){
+    if (b>100 && b-r>70 && g<150 && r<120) return 'FLT';
+    if (b>225 && r>140 && r<205 && g>180 && g<228) return 'HSBY';
+    if (b>240 && r>205 && r<240 && g>225 && g<248) return 'SD';
+    if (g>225 && r>165 && r<215 && b>185 && b<230) return 'HSBY';      // verde chiaro: HSBY da confermare
+    if (g>r+40 && g>b+40) return 'VTO';
+    if (r>80 && b>50 && g<40 && r>g+50) return 'TRNG';
+    if (r>110 && g>80 && b<50 && r>b+80) return (r>200&&g>150)?'Y':'GT';
+    if (r>235 && g>190 && g<230 && b>140 && b<200) return 'DH';
+    if (Math.abs(r-g)<10 && Math.abs(g-b)<10 && r>185 && r<230) return 'GREY';
     return null;
   }
-  function cards(img){
-    const s=img.width/1080, x=60*s, out=[];
-    // barra di navigazione in basso: stesso colore della card, sotto l'ultima striscia di sfondo pagina
-    let H=img.height, yy=img.height-1;
-    while(yy>0 && !isWhite(px(img,10*s,yy))) yy--;
-    while(yy>0 && isWhite(px(img,10*s,yy))) yy--;
-    if(yy>img.height*0.5 && isPage(px(img,10*s,yy))) H=yy+1;
-    let y=0;
-    while(y<H){
-      if(!isWhite(px(img,x,y))){ y++; continue; }
-      const y0=y; while(y<H && isWhite(px(img,x,y))) y++;
-      const y1=y-1;
-      if (y1-y0>150*s){
-        const above=y0>0?px(img,x,y0-2):null, below=y1<H-2?px(img,x,y1+2):null; // y1<H-2: card tagliata dalla barra
-        out.push({top:y0,bottom:y1,topVisible:!!above&&isPage(above),bottomVisible:!!below&&isPage(below)});
-      }
-    }
-    return out;
+  const P=(img,x,y)=>{ x=Math.round(x); y=Math.round(y); const i=(y*img.width+x)*4, d=img.data; return [d[i],d[i+1],d[i+2]]; };
+  const C=(img,x,y)=>{ const p=P(img,x,y); return cls(p[0],p[1],p[2]); };
+
+  // ---- caselle: componenti connesse sulla maschera dei colori dei turni ----
+  function chips(img){
+    const W=img.width,H=img.height,st=2,gw=Math.floor(W/st),gh=Math.floor(H/st), m=new Uint8Array(gw*gh), d=img.data;
+    for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ const i=((y*st)*W+x*st)*4, c=cls(d[i],d[i+1],d[i+2]); if(c&&c!=='Y') m[y*gw+x]=1; }
+    const lab=new Int32Array(gw*gh), comps=[]; let n=0; const stack=[];
+    for(let s=0;s<gw*gh;s++){ if(!m[s]||lab[s]) continue; n++; let x0=1e9,y0=1e9,x1=-1,y1=-1,cnt=0; stack.push(s); lab[s]=n;
+      while(stack.length){ const q=stack.pop(), x=q%gw, y=(q/gw)|0; cnt++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+        for(const nb of [q-1,q+1,q-gw,q+gw]){ if(nb<0||nb>=gw*gh) continue; if((nb===q-1&&x===0)||(nb===q+1&&x===gw-1)) continue; if(m[nb]&&!lab[nb]){ lab[nb]=n; stack.push(nb); } } }
+      const bw=x1-x0+1,bh=y1-y0+1; if(cnt>=40 && cnt/(bw*bh)>0.45) comps.push({x0:x0*st,x1:x1*st+st-1,y0:y0*st,y1:y1*st+st-1}); }
+    // unisci i pezzi della stessa casella (caselle divise, a strisce)
+    const gap=W*0.016; let merged=true;
+    while(merged){ merged=false;
+      for(let i=0;i<comps.length&&!merged;i++) for(let j=i+1;j<comps.length&&!merged;j++){ const a=comps[i],b=comps[j];
+        const ov=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0), hmin=Math.min(a.y1-a.y0,b.y1-b.y0);
+        const hx=Math.max(a.x0,b.x0)-Math.min(a.x1,b.x1);
+        if(ov>0.6*hmin && hx<gap){ comps[i]={x0:Math.min(a.x0,b.x0),x1:Math.max(a.x1,b.x1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)}; comps.splice(j,1); merged=true; } } }
+    let cs=comps.filter(c=>{ const w=c.x1-c.x0, h=c.y1-c.y0; return w>W*0.05 && w<W*0.14 && h>w*0.45 && h<w*1.15; });
+    if(!cs.length) return [];
+    const med=a=>{ const s=[...a].sort((x,y)=>x-y); return s[s.length>>1]; };
+    const mw=med(cs.map(c=>c.x1-c.x0)), mh=med(cs.map(c=>c.y1-c.y0));
+    return cs.filter(c=>Math.abs((c.x1-c.x0)-mw)<0.25*mw && Math.abs((c.y1-c.y0)-mh)<0.25*mh)
+             .map(c=>({...c,cx:(c.x0+c.x1)/2,cy:(c.y0+c.y1)/2,w:c.x1-c.x0,h:c.y1-c.y0}));
   }
-  function chipRows(img,card){
-    const s=img.width/1080, runs=[];
-    for(let k=0;k<7;k++) for(const dx of [-38,30]){
-      const cx=(132+136.33*k)*s, x=cx+dx*s;
-      let y=card.top, cur=null, gap=0;
-      for(;y<=card.bottom;y++){
-        const c=cls(px(img,x,y));
-        if(c && c!=='Y'){ if(!cur) cur={k,y0:y,y1:y}; else cur.y1=y; gap=0; }
-        else if(cur){ if(++gap>6*s){ if(cur.y1-cur.y0>40*s) runs.push(cur); cur=null; gap=0; } }
-      }
-      if(cur && cur.y1-cur.y0>40*s) runs.push(cur);
-    }
-    runs.sort((a,b)=>a.y0-b.y0);
-    const uniq=[]; for(const r of runs){ const u=uniq.find(q=>q.k===r.k && r.y0<=q.y1 && r.y1>=q.y0); if(u){ u.y0=Math.min(u.y0,r.y0); u.y1=Math.max(u.y1,r.y1); } else uniq.push({...r}); }
-    runs.length=0; runs.push(...uniq);
-    const rows=[];
-    for(const r of runs){
-      const m=(r.y0+r.y1)/2, row=rows.find(q=>Math.abs(q.m-m)<30*s);
-      if(row) row.chips.push(r); else rows.push({m,chips:[r]});
-    }
-    rows.sort((a,b)=>a.m-b.m);
-    return rows.map(row=>{ const cells={}; row.chips.forEach(ch=>{ edges(img,ch); cells[ch.k]=classify(img,ch); }); return cells; });
-  }
-  function edges(img,ch){
-    const s=img.width/1080, y=ch.y0+0.2*(ch.y1-ch.y0), cx=(132+136.33*ch.k)*s;
-    let a=Math.round(cx-38*s), b;
-    { let g=0; while(a-g>1){ if(cls(px(img,a-g-1,y))){ a-=g+1; g=0; } else if(++g>9*s) break; } }
-    b=Math.round(cx-38*s); let g=0;
-    while(b+g<img.width-2){ if(cls(px(img,b+g+1,y))){ b+=g+1; g=0; } else if(++g>9*s) break; }
-    ch.x0=a; ch.x1=b;
-  }
-  function classify(img,ch){
-    const s=img.width/1080, h=ch.y1-ch.y0;
-    const yl=ch.y0+0.2*h, seq=[]; let last=null, len=0;
-    for(let x=ch.x0+9*s;x<=ch.x1-9*s;x++){
-      const c=cls(px(img,x,yl));
-      if(c===last) len++; else { if(last && len>=6*s && seq[seq.length-1]!==last) seq.push(last); last=c; len=1; }
-    }
-    if(last && len>=6*s && seq[seq.length-1]!==last) seq.push(last);
-    const codes=seq.filter(c=>c&&c!=='Y');
-    if(codes.length===1 && codes[0]==='GREY') return [greyText(img,ch)];
-    return codes.map(c=>c==='GREY'?'OFF':c);
+  function codes(img,ch){
+    const yl=ch.y0+0.2*ch.h, seq=[]; let last=null,len=0; const minL=ch.w*0.06;
+    for(let x=ch.x0+ch.w*0.08;x<=ch.x1-ch.w*0.08;x++){ const c=C(img,x,yl);
+      if(c===last) len++; else { if(last&&len>=minL&&seq[seq.length-1]!==last) seq.push(last); last=c; len=1; } }
+    if(last&&len>=minL&&seq[seq.length-1]!==last) seq.push(last);
+    const k=seq.filter(c=>c&&c!=='Y');
+    if(k.length===1&&k[0]==='GREY') return [greyText(img,ch)];
+    return k.map(c=>c==='GREY'?'OFF':c);
   }
   function greyText(img,ch){
-    const s=img.width/1080, h=ch.y1-ch.y0;
-    let runs=0, inRun=false, gap=0, first=-1, lastX=-1;
-    for(let x=Math.round(ch.x0+6*s);x<=ch.x1-6*s;x++){
-      let dark=false;
-      for(let y=ch.y0+0.3*h;y<=ch.y0+0.72*h;y++){ if(lum(px(img,x,y))<95){ dark=true; break; } }
-      if(dark){ if(!inRun){ runs++; inRun=true; } gap=0; if(first<0) first=x; lastX=x; }
-      else if(inRun && ++gap>=1) inRun=false;
+    let runs=0,inRun=false,first=-1,lastX=-1;
+    for(let x=Math.round(ch.x0+ch.w*0.06);x<=ch.x1-ch.w*0.06;x++){
+      let dark=false; for(let y=ch.y0+0.28*ch.h;y<=ch.y0+0.74*ch.h;y++){ if(lum(P(img,x,y))<110){ dark=true; break; } }
+      if(dark){ if(!inRun){ runs++; inRun=true; } if(first<0) first=x; lastX=x; } else inRun=false;
     }
-    const w=(lastX-first)/s;
-    if(runs===0) return 'OFF';
-    if(runs===1 || w<22) return 'L';
-    if(runs>=4) return 'SICK';
-    return 'OFF';
+    if(!runs) return 'OFF';
+    if(runs===1 || (lastX-first)<0.22*ch.w) return 'L';
+    return runs>=4?'SICK':'OFF';
   }
-  // ---- cifre del "Flight time" (OCR a modelli sul carattere dell'app) ----
-  function titleGlyphs(img,card){
-    const s=img.width/1080, ya=Math.max(0,card.top-140*s), yb=card.top-4*s, xa=560*s, xb=1050*s;
-    const dark=(x,y)=>ink(px(img,x,y));
-    let t=1e9,b=-1;
-    for(let y=ya;y<yb;y++) for(let x=xa;x<xb;x+=2) if(dark(x,y)){ t=Math.min(t,y); b=Math.max(b,y); }
-    if(b<0) return null;
-    const cols=[]; for(let x=Math.round(xa);x<xb;x++){ let d=false; for(let y=t;y<=b;y++) if(dark(x,y)){ d=true; break; } cols.push(d); }
-    const gl=[]; let st=-1;
-    cols.forEach((d,i)=>{ if(d&&st<0) st=i; if(!d&&st>=0){ gl.push([st,i-1]); st=-1; } });
-    if(st>=0) gl.push([st,cols.length-1]);
-    const glyphs=gl.map(([a,b2])=>{ const x0=Math.round(xa)+a, x1=Math.round(xa)+b2; let gt=1e9,gb=-1;
-      for(let y=t;y<=b;y++) for(let x=x0;x<=x1;x++) if(dark(x,y)){ gt=Math.min(gt,y); gb=Math.max(gb,y); }
-      return {x0,x1,t:gt,b:gb}; });
-    const words=[]; let cur=[];
-    const gaps=glyphs.slice(1).map((g,i)=>g.x0-glyphs[i].x1).sort((a,b)=>a-b), med=gaps.length?gaps[gaps.length>>1]:3;
-    const lim=Math.max(med*2.2, (b-t)*0.3);
-    glyphs.forEach((g,i)=>{ if(i && g.x0-glyphs[i-1].x1>lim){ words.push(cur); cur=[]; } cur.push(g); });
-    if(cur.length) words.push(cur);
-    return {words, feat:g=>feature(img,g,dark), lineT:t, lineB:b};
+  // ---- griglia: colonne attorno al centro dello schermo, righe e blocchi dei mesi ----
+  function grid(img,cs){
+    const W=img.width, xs=[...cs].sort((a,b)=>a.cx-b.cx), cl=[];
+    for(const c of xs){ const l=cl[cl.length-1]; if(l && c.cx-l.m<W*0.03){ l.v.push(c.cx); l.m=l.v.reduce((s,v)=>s+v,0)/l.v.length; } else cl.push({v:[c.cx],m:c.cx}); }
+    const dif=cl.slice(1).map((c,i)=>c.m-cl[i].m).filter(d=>d>W*0.08).sort((a,b)=>a-b);
+    const sp=dif.length?dif[dif.length>>1]:W*0.126;
+    cs.forEach(c=>c.col=Math.round((c.cx-W/2)/sp)+3);
+    const ys=[...cs].sort((a,b)=>a.cy-b.cy), rows=[];
+    for(const c of ys){ const r=rows[rows.length-1]; if(r && c.cy-r.y<c.h*0.35) r.c.push(c); else rows.push({y:c.cy,c:[c]}); }
+    const rd=rows.slice(1).map((r,i)=>r.y-rows[i].y), rs=rd.length?Math.min(...rd):cs[0].h*2.3;
+    const blocks=[]; rows.forEach((r,i)=>{ if(i && r.y-rows[i-1].y<rs*1.35) blocks[blocks.length-1].rows.push(r); else blocks.push({rows:[r]}); });
+    return {sp,rs,blocks};
   }
-  function feature(img,g,dark){
-    const W=8,Hh=12,f=[]; const gw=g.x1-g.x0+1, gh=g.b-g.t+1;
-    for(let j=0;j<Hh;j++) for(let i=0;i<W;i++){
-      let n=0,c=0;
-      for(let y=g.t+j*gh/Hh;y<g.t+(j+1)*gh/Hh;y++) for(let x=g.x0+i*gw/W;x<g.x0+(i+1)*gw/W;x++){ c++; if(dark(x,y)) n++; }
-      f.push(c?n/c:0);
-    }
+  // ---- testo: righe di inchiostro in una fascia, escluse le caselle ----
+  function inkLines(img,ya,yb,xa,xb,cs){
+    ya=Math.max(0,Math.round(ya)); yb=Math.min(img.height-1,Math.round(yb)); xa=Math.round(xa); xb=Math.round(xb);
+    if(yb<=ya) return [];
+    const dx=Math.max(4,Math.round(img.width*0.008));
+    const inChip=(x,y)=>cs.some(c=>x>=c.x0-4&&x<=c.x1+4&&y>=c.y0-4&&y<=c.y1+4) || (x>=dx&&x<img.width-dx&&(C(img,x-dx,y)||C(img,x+dx,y)));
+    const bgOf=y=>{ const v=[]; for(let x=xa;x<xb;x+=7) v.push(lum(P(img,x,y))); v.sort((a,b)=>a-b); return v[v.length>>1]; };
+    const rowsInk=[];
+    const tot=Math.ceil((xb-xa)/2);
+    for(let y=ya;y<=yb;y++){ const bg=bgOf(y); let n=0; for(let x=xa;x<xb;x+=2){ if(!inChip(x,y) && Math.abs(lum(P(img,x,y))-bg)>70) n++; } rowsInk.push({y,n,bg}); }
+    const lines=[]; let cur=null;
+    for(const r of rowsInk){ if(r.n>0){ if(!cur) cur={t:r.y,b:r.y,bg:r.bg,ink:r.n,rows:1}; else { cur.b=r.y; cur.ink+=r.n; cur.rows++; } } else if(cur){ lines.push(cur); cur=null; } }
+    lines.forEach(l=>l.dens=l.ink/(l.rows*tot));
+    if(cur) lines.push(cur);
+    return lines.filter(l=>l.b-l.t>=6);
+  }
+  function glyphs(img,line,xa,xb){
+    const ink=(x,y)=>Math.abs(lum(P(img,x,y))-line.bg)>70;
+    const cols=[]; for(let x=Math.round(xa);x<xb;x++){ let d=false; for(let y=line.t;y<=line.b;y++) if(ink(x,y)){ d=true; break; } cols.push(d); }
+    const gl=[]; let st=-1; cols.forEach((d,i)=>{ if(d&&st<0) st=i; if(!d&&st>=0){ gl.push([st,i-1]); st=-1; } }); if(st>=0) gl.push([st,cols.length-1]);
+    const g=gl.map(([a,b])=>{ const x0=Math.round(xa)+a,x1=Math.round(xa)+b; let t=1e9,bb=-1; for(let y=line.t;y<=line.b;y++) for(let x=x0;x<=x1;x++) if(ink(x,y)){ t=Math.min(t,y); bb=Math.max(bb,y); } return {x0,x1,t,b:bb}; });
+    const gaps=g.slice(1).map((q,i)=>q.x0-g[i].x1).sort((a,b)=>a-b), med=gaps.length?gaps[gaps.length>>1]:3, lim=Math.max(med*2.2,(line.b-line.t)*0.3);
+    const words=[]; let cur=[]; g.forEach((q,i)=>{ if(i && q.x0-g[i-1].x1>lim){ words.push(cur); cur=[]; } cur.push(q); }); if(cur.length) words.push(cur);
+    return {words,feat:q=>feature(q,ink)};
+  }
+  function feature(g,ink){
+    const W=8,H=12,f=[],gw=g.x1-g.x0+1,gh=g.b-g.t+1;
+    for(let j=0;j<H;j++) for(let i=0;i<W;i++){ let n=0,c=0; for(let y=g.t+j*gh/H;y<g.t+(j+1)*gh/H;y++) for(let x=g.x0+i*gw/W;x<g.x0+(i+1)*gw/W;x++){ c++; if(ink(x,y)) n++; } f.push(c?n/c:0); }
     f.push(gw/gh); return f;
   }
-  let TPL=null;
-  function nearest(f){ let best=null,bd=1e9; for(const [ch,t] of Object.entries(TPL)){ let d=0; for(let i=0;i<t.length;i++) d+=Math.abs((i===t.length-1?3:1)*(t[i]-f[i])); if(d<bd){ bd=d; best=ch; } } return best; }
-  function readHours(img,card){
-    if(!TPL || !card.topVisible) return null;
-    const T=titleGlyphs(img,card); if(!T || T.words.length<2) return null;
-    const w=T.words.slice(-2);
-    const num=ws=>ws.slice(0,-1).map(g=>nearest(T.feat(g))).join('');
-    const h=num(w[0]), m=num(w[1]);
-    if(!/^\d+$/.test(h)||!/^\d+$/.test(m)) return null;
-    return {h:+h,min:+m};
+  const dist=(a,b)=>{ let d=0; for(let i=0;i<a.length;i++) d+=Math.abs((i===a.length-1?3:1)*(a[i]-b[i])); return d; };
+  // cifre imparate dai numeri dei giorni sopra le caselle
+  function learnDigits(img,cs,blk,start,TPL){
+    blk.rows.forEach((r,ri)=>r.c.forEach(ch=>{
+      const day=ri*7+ch.col-start+1; if(day<1||day>31) return;
+      const ln=inkLines(img,ch.y0-ch.h*0.75,ch.y0-ch.h*0.05,ch.x0-ch.w*0.1,ch.x1+ch.w*0.1,cs); if(ln.length!==1) return;
+      const G=glyphs(img,ln[0],ch.x0-ch.w*0.1,ch.x1+ch.w*0.1), gs=G.words.flat(), s=String(day);
+      if(gs.length!==s.length) return;
+      gs.forEach((q,i)=>{ (TPL[s[i]]=TPL[s[i]]||[]).push(G.feat(q)); });
+    }));
   }
-  // ---- lettura completa per un mese ----
-  function read(imgs,year,month){ // month 1..12 del roster
-    const start=(new Date(year,month-1,1).getDay()+6)%7, nd=new Date(year,month,0).getDate(), nRows=Math.ceil((start+nd)/7);
-    const days={}, tail=[]; let hours=null, cand=0;
+  function readHours(img,line,TPL){
+    const G=glyphs(img,line,img.width*0.5,img.width*0.97);
+    if(G.words.length<2) return null;
+    const w=G.words.slice(-2), out=[];
+    for(const word of w){ if(word.length<2) return null; let s='';
+      for(const q of word.slice(0,-1)){ const f=G.feat(q); let best=null,bd=1e9; for(const [ch,fs] of Object.entries(TPL)) for(const t of fs){ const d=dist(f,t); if(d<bd){ bd=d; best=ch; } }
+        if(best===null || bd>18) return null; s+=best; }
+      out.push(+s); }
+    return out[1]<60 ? {h:out[0],min:out[1]} : null;
+  }
+  // ---- lettura di un mese da uno o più screenshot ----
+  function read(imgs,year,month){
+    const start=(new Date(year,month-1,1).getDay()+6)%7, nd=new Date(year,month,0).getDate(), nRows=Math.ceil((start+nd)/7), endCol=(start+nd-1)%7;
+    const days={}, tail=[]; let hours=null, found=0;
     for(const img of imgs){
-      theme(img);
-      for(const card of cards(img)){
-        const rows=chipRows(img,card); if(!rows.length) continue;
-        const firstCols=Object.keys(rows[0]).map(Number), lastCols=Object.keys(rows[rows.length-1]).map(Number);
-        if(card.topVisible && Math.min(...firstCols)===start){
-          if(card.bottomVisible && (rows.length!==nRows || Math.max(...lastCols)!==(start+nd-1)%7)) continue;
-          cand++; const hr=readHours(img,card); if(hr) hours=hr;
-          rows.forEach((cells,r)=>{ for(const [c,codes] of Object.entries(cells)){ const d=r*7+(+c)-start+1; if(d>=1&&d<=nd&&codes.length) days[d]=codes; } });
-        } else if(!card.topVisible && card.bottomVisible && Math.max(...lastCols)===(start+nd-1)%7){
-          const off=nRows-rows.length, m={};
-          rows.forEach((cells,r)=>{ for(const [c,codes] of Object.entries(cells)){ const d=(r+off)*7+(+c)-start+1; if(d>=1&&d<=nd&&codes.length) m[d]=codes; } });
+      const cs=chips(img); if(!cs.length) continue;
+      const {rs,blocks}=grid(img,cs), TPL={}, heads=[];
+      blocks.forEach(b=>{
+        const top=b.rows[0], t=Math.min(...top.c.map(c=>c.y0));
+        const hl=inkLines(img,t-rs*0.95,t-rs*0.33,img.width*0.03,img.width*0.97,cs);
+        // intestazione Mon..Sun: testo sottile, presente in quasi tutte le colonne
+        b.header=null;
+        const yb=Math.max(0,Math.round(t-rs*0.08)), bgv=[]; for(let x=Math.round(img.width*0.03);x<img.width*0.97;x+=5) bgv.push(lum(P(img,x,yb))); bgv.sort((a,c)=>a-c);
+        const cardBg=bgv[bgv.length>>1];
+        for(let i=hl.length-1;i>=0;i--){ const l=hl[i]; if(l.dens>0.2 || l.b-l.t>rs*0.25 || Math.abs(l.bg-cardBg)>25) continue;
+          const sp=rs*0.0, W=img.width; let bins=new Set();
+          for(let y=l.t;y<=l.b;y+=2) for(let x=Math.round(W*0.03);x<W*0.97;x+=3){ if(Math.abs(lum(P(img,x,y))-l.bg)>70) bins.add(Math.floor((x-W*0.03)/(W*0.94/7))); }
+          if(bins.size>=5){ b.header=l; break; } }
+        b.first=Math.min(...top.c.map(c=>c.col)); b.last=Math.max(...b.rows[b.rows.length-1].c.map(c=>c.col));
+        if(b.header) learnDigits(img,cs,b,b.first,TPL);
+      });
+      // scarta i campioni anomali (proporzioni lontane dalla mediana della stessa cifra)
+      for(const k of Object.keys(TPL)){ const a=TPL[k].map(f=>f[f.length-1]).sort((x,y)=>x-y), m=a[a.length>>1]; TPL[k]=TPL[k].filter(f=>Math.abs(f[f.length-1]-m)<0.12*m); }
+      for(const b of blocks){
+        if(b.header && b.first===start){
+          if(b.rows.length>nRows) continue;
+          if(b.rows.length===nRows && b.last!==endCol) continue;
+          found++;
+          b.rows.forEach((r,ri)=>r.c.forEach(ch=>{ const d=ri*7+ch.col-start+1; if(d>=1&&d<=nd){ const k=codes(img,ch); if(k.length) days[d]=k; } }));
+          const tl=inkLines(img,b.header.t-rs*1.3,b.header.t-rs*0.15,img.width*0.5,img.width*0.97,cs);
+          if(tl.length){ const h=readHours(img,tl[tl.length-1],TPL); if(h) hours=h; }
+        } else if(!b.header && b.last===endCol && b.rows.length<=nRows){
+          const off=nRows-b.rows.length, m={};
+          b.rows.forEach((r,ri)=>r.c.forEach(ch=>{ const d=(ri+off)*7+ch.col-start+1; if(d>=1&&d<=nd){ const k=codes(img,ch); if(k.length) m[d]=k; } }));
           tail.push(m);
         }
       }
     }
-    if(cand) for(const m of tail){
-      const shared=Object.keys(m).filter(d=>days[d]);
-      if(shared.length && shared.every(d=>days[d].join()===m[d].join())) for(const [d,c] of Object.entries(m)) if(!days[d]) days[d]=c;
-    }
-    return {found:cand>0, days, nd, hours};
+    if(found) for(const m of tail){ const sh=Object.keys(m).filter(d=>days[d]); if(sh.length && sh.every(d=>days[d].join()===m[d].join())) for(const [d,c] of Object.entries(m)) if(!days[d]) days[d]=c; }
+    return {found:found>0, days, nd, hours};
   }
-  function setTemplates(t){ TPL=t; }
-  return {read, cards, chipRows, titleGlyphs, setTemplates, theme};
+  return {read};
 })();
-RosterReader.setTemplates({"0":[0,0.25,0.75,1,1,0.5,0,0,0.25,1,0.25,0,0,0.75,0.75,0.25,0.75,0.5,0,0,0,0,1,0.5,1,0.5,0,0,0,0,1,1,1,0,0,0,0,0,0.75,1,1,0,0,0,0,0,0.5,1,1,0,0,0,0,0,0.5,1,1,0,0,0,0,0,0.75,1,1,0.5,0,0,0,0,1,1,0.75,0.5,0,0,0,0,1,0.75,0.25,1,0.25,0,0,0.75,0.75,0.25,0,0.5,1,1,1,0.75,0.25,0,0.61],"1":[0,0,0.5,0.5,0.5,1,1,1,1,1,1,0.5,0.5,0.5,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,1,0.36],"2":[0,0.5,0.75,1,0.75,0.5,0,0,0.5,0.75,0.25,0,0.25,0.75,0.75,0,1,0.25,0,0,0,0,1,0,0.5,0,0,0,0,0,1,0,0,0,0,0,0,0.25,1,0,0,0,0,0,0.5,1,0.25,0,0,0,0,0.25,1,0.75,0,0,0,0,0,0.75,0.75,0.25,0,0,0,0,0.75,0.75,0,0,0,0,0,0.75,0.75,0,0,0,0,0,0.5,1,0,0,0,0,0,0,1,1,1,1,1,1,1,1,0.65],"3":[0,0.5,1,1,1,0.5,0,0,0.5,0.75,0.25,0,0,0.75,0.75,0.25,1,0.25,0,0,0,0,1,0.5,0,0,0,0,0,0,1,0.5,0,0,0,0,0,0.75,0.75,0.25,0,0,1,1,1,0.75,0,0,0,0,0,0,0.25,0.75,0.75,0.25,0,0,0,0,0,0.25,1,0.5,0,0,0,0,0,0,1,1,1,0,0,0,0,0,1,0.75,0.75,0.75,0,0,0,0.75,1,0.5,0,0.5,1,1,1,0.75,0.25,0,0.61],"4":[0,0,0,0,0.25,1,0.5,0,0,0,0,0,0.75,1,0.5,0,0,0,0,0.25,0.75,1,0.5,0,0,0,0,1,0.25,1,0.5,0,0,0,0.75,0.5,0,1,0.5,0,0,0.25,0.75,0,0,1,0.5,0,0,1,0.25,0,0,1,0.5,0,0.25,0.75,0,0,0,1,0.5,0,1,0.75,0.5,0.5,0.5,1,1,0.5,0,0,0,0,0,1,0.75,0,0,0,0,0,0,1,0.5,0,0,0,0,0,0,1,0.5,0,0.7],"5":[0.25,1,1,1,1,1,1,1,0.5,1,0.75,0.5,0.5,0.5,0.5,0.5,0.5,0.5,0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0,0.5,0.75,0.5,0.75,0.75,0.5,0.25,0,0.5,0.75,0.5,0.5,0.5,0.75,1,0.75,0,0,0,0,0,0,0.75,1,0,0,0,0,0,0,0.5,1,0,0,0,0,0,0,0.5,1,1,0,0,0,0,0,0.5,1,0.75,0.75,0.25,0,0,0.25,1,0.75,0,0.75,1,1,1,1,0.25,0,0.57],"6":[0,0,0,0.25,0.5,0.75,0,0,0,0.25,1,1,0.5,0.25,0,0,0,1,0.25,0,0,0,0,0,0.5,0.75,0,0,0,0,0,0,0.5,0.5,0.5,0.75,1,0.5,0.25,0,1,1,0.5,0.25,0,0.75,1,0.5,1,0.5,0,0,0,0,1,1,1,0.5,0,0,0,0,0.75,1,0.75,0.5,0,0,0,0,0.5,1,0.5,0.75,0,0,0,0,0.75,1,0,1,0.25,0,0,0.25,1,0.5,0,0.25,0.75,1,1,0.75,0.25,0,0.61],"7":[0.75,1,1,1,1,1,1,1,0,0,0,0,0,0,0.5,1,0,0,0,0,0,0,0.75,0.5,0,0,0,0,0,0,1,0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0.5,1,0.25,0,0,0,0,0,1,0.75,0,0,0,0,0,0.25,1,0.5,0,0,0,0,0,0.75,0.5,0,0,0,0,0,0.25,1,0,0,0,0,0,0,0.5,0.5,0,0,0,0,0,0,1,0.25,0,0,0,0,0.65],"8":[0,0.25,0.75,1,1,0.5,0,0,0.25,1,0.25,0,0,0.75,0.75,0.25,0.5,0.5,0,0,0,0,1,0.5,0.5,0.5,0,0,0,0,1,0.5,0.25,1,0,0,0,0.75,0.75,0.25,0,0.5,1,1,1,1,0,0,0.25,1,0.25,0,0,0.75,0.75,0.25,0.75,0.75,0,0,0,0.25,1,0.5,1,0.25,0,0,0,0,0.75,1,1,0.25,0,0,0,0,1,1,0.5,0.75,0,0,0,0.25,1,0.5,0,0.5,1,1,1,0.75,0.25,0,0.61],"9":[0,0.5,1,1,1,0.5,0,0,0.5,1,0.25,0,0.25,0.75,0.5,0,1,0.25,0,0,0,0.25,1,0.5,1,0,0,0,0,0,1,0.75,1,0,0,0,0,0,1,1,0.75,0.5,0,0,0,0.25,1,1,0.25,1,0.5,0.5,0.5,0.75,1,0.5,0,0.75,1,1,1,0.25,1,0.5,0,0,0,0,0,0,1,0.5,0,0,0,0,0,0.75,0.5,0,0,0,0,0.25,0.75,0.75,0,0,0,0.5,1,0.75,0.5,0,0,0,0.61]});
 $('impBox').hidden=false;
 const toImg=f=>new Promise((ok,ko)=>{ const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0); URL.revokeObjectURL(u); ok(x.getImageData(0,0,c.width,c.height)); }; im.onerror=()=>{ URL.revokeObjectURL(u); ko(); }; im.src=u; });
 const DUTY=['FLT','SD','TRNG','GT','DH'];
