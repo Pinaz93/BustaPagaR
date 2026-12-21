@@ -191,8 +191,8 @@ tr.tot td.n{font-weight:600}
         <div class="row"><div><span class="lab">Altre competenze €</span><span class="rate">arretrati, rettifiche (anche negative) · imponibili 100% · solo per questo mese</span></div><input type="number" id="altrec" step="0.01"></div>
         <div class="row"><div><span class="lab">Altre trattenute €</span><span class="rate">recuperi IRPEF, rate, ecc.</span></div><input type="number" id="altre" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">Imp. fisc. progressivo €</span><span class="rate">"IMP. FISC. PROG." della busta precedente · rende esatte le detrazioni</span></div><input type="number" id="progPrev" min="0" step="0.01"></div>
-        <div class="row"><div><span class="lab">IRPEF progressiva €</span><span class="rate">"IRPEF PROGR." della busta di novembre · serve solo a dicembre per il conguaglio</span></div><input type="number" id="irpefPrev" min="0" step="0.01"></div>
-        <div class="row"><div><span class="lab">Ulteriore detrazione gen–nov €</span><span class="rate">somma delle voci "Ult.detraz.LDip. Mese" delle buste gen–nov · solo dicembre; vuoto = stima</span></div><input type="number" id="ultPrev" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">IRPEF progressiva € · solo dicembre</span><span class="rate">"IRPEF PROGR." della busta di novembre · serve solo a dicembre per il conguaglio</span></div><input type="number" id="irpefPrev" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Ulteriore detrazione gen–nov € · solo dicembre</span><span class="rate">serve solo per la busta di dicembre (conguaglio): negli altri mesi non viene usata. Somma delle voci "Ult.detraz.LDip. Mese" delle buste gen–nov; vuoto = stima</span></div><input type="number" id="ultPrev" min="0" step="0.01"></div>
       </section>
     </div>
 
@@ -205,7 +205,7 @@ tr.tot td.n{font-weight:600}
       </div>
       <div id="pinfo" class="pinfo"></div>
       <div style="overflow-x:auto"><table id="tbl"></table></div>
-      <p class="pfoot">Stima calcolata con Busta Paga Pilota v1.8 sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
+      <p class="pfoot">Stima calcolata con Busta Paga Pilota v1.9 sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
     </section>
   </div>
 
@@ -213,7 +213,7 @@ tr.tot td.n{font-weight:600}
     <p><b>Quale mese.</b> Verificato su giugno–novembre 2026: la busta del mese M paga base e IVMG di M, ma ore, diaria, HBD, ferie e malattia del roster di M−1. L'IVO è pagata sul blocco programmato, in media il 6,1% in più del Flight time del roster. Il VTO dal payroll di novembre 2026 va nella busta dello stesso mese; quelli comunicati dopo il 24 passano da soli al mese dopo come «balance».</p>
     <p><b>Come calcola.</b> Base e IVMG da tabelle CLA (aumenti ad aprile). Imponibile: base, HBD, soste notturne, late landing e SIM al 100%; IVMG, IVO, ferie, WOFF e FRA al 50%; diaria esente. INPS su imponibile arrotondato all'euro (FPLD 9,19%, Fondo Volo 3,59%, FIS 0,267%, CIGS 0,30%, Solidarietà 0,167%). IRPEF 2026 a scaglioni 23/33/43% mensilizzati. Detrazioni a giorni (giorni del mese/365) su un reddito annuo stimato come in busta: progressivo della busta precedente + imponibile del mese × mesi rimasti; senza progressivo, mese × 12. VTO: (base + IVMG)/17 al giorno; fino a ottobre 2026 trattenuto il mese dopo, dal payroll di novembre 2026 (memo HR del 03/12/2026) nello stesso mese, salvo assenze comunicate dopo il 24 (per dicembre: dopo il 24 novembre → gennaio). Assenze non pagate: divisore 26.</p>
     <p><b>Limiti.</b> Verificata su giugno–novembre 2026: con il progressivo inserito lo scarto è entro 3 €; senza, fino a 40 €. Per i comandanti il calcolo non è verificato: tariffe dal CLA, 1% INPS aggiuntivo oltre 4.685 €/mese (prima fascia 2026). Tassazione delle indennità di ruolo (FRA) e TFR girato al fondo sono stime. Dicembre include la tredicesima (anche nella base Fondaereo); con progressivo e IRPEF progressiva di novembre l'IRPEF di dicembre è calcolata a conguaglio sull'anno, da confermare con la prima busta di dicembre. Malattia: i 46,55 €/giorno del CLA arrivano nella busta del mese dopo come «Ind. Servizio in Base» (verificato su settembre/ottobre 2026), imponibili al 100% e nella base Fondaereo; non considera indennità INPS né il tetto annuo di 190 giorni (diaria + HBD + malattia).</p>
-    <p id="ver" style="font-size:.75rem;opacity:.75">Versione 1.8 · 21/12/2026</p>
+    <p id="ver" style="font-size:.75rem;opacity:.75">Versione 1.9 · 21/12/2026</p>
   </section>
 </div>
 <script>
@@ -472,7 +472,7 @@ async function pdfFile(){
     y+=5.4;
   }
   y+=3; d.setFont('helvetica','normal'); d.setFontSize(7.5); d.setTextColor(...MUT);
-  d.text('Stima calcolata con Busta Paga Pilota v1.8 sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
+  d.text('Stima calcolata con Busta Paga Pilota v1.9 sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
   return d.output('arraybuffer');
 }
 $('pdf').addEventListener('click',async()=>{
