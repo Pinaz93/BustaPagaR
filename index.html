@@ -188,9 +188,11 @@ tr.tot td.n{font-weight:600}
         <div class="row"><div><span class="lab">Addizionale regionale €</span><span class="rate">rata dalla busta · di solito marzo–novembre · resta anche nei mesi dopo</span></div><input type="number" id="addReg" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">Addizionale comunale €</span><span class="rate">rata AP + acconto 30% · resta anche nei mesi dopo</span></div><input type="number" id="addCom" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">Quota sindacale €</span><span class="rate">resta anche nei mesi dopo, finché non la cambi</span></div><input type="number" id="union" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Altre competenze €</span><span class="rate">arretrati, rettifiche (anche negative) · imponibili 100% · solo per questo mese</span></div><input type="number" id="altrec" step="0.01"></div>
         <div class="row"><div><span class="lab">Altre trattenute €</span><span class="rate">recuperi IRPEF, rate, ecc.</span></div><input type="number" id="altre" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">Imp. fisc. progressivo €</span><span class="rate">"IMP. FISC. PROG." della busta precedente · rende esatte le detrazioni</span></div><input type="number" id="progPrev" min="0" step="0.01"></div>
         <div class="row"><div><span class="lab">IRPEF progressiva €</span><span class="rate">"IRPEF PROGR." della busta di novembre · serve solo a dicembre per il conguaglio</span></div><input type="number" id="irpefPrev" min="0" step="0.01"></div>
+        <div class="row"><div><span class="lab">Ulteriore detrazione gen–nov €</span><span class="rate">somma delle voci "Ult.detraz.LDip. Mese" delle buste gen–nov · solo dicembre; vuoto = stima</span></div><input type="number" id="ultPrev" min="0" step="0.01"></div>
       </section>
     </div>
 
@@ -203,7 +205,7 @@ tr.tot td.n{font-weight:600}
       </div>
       <div id="pinfo" class="pinfo"></div>
       <div style="overflow-x:auto"><table id="tbl"></table></div>
-      <p class="pfoot">Stima calcolata con Busta Paga Pilota v1.7 sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
+      <p class="pfoot">Stima calcolata con Busta Paga Pilota v1.8 sulle tariffe del CLA Malta Air 2026–2031. Non sostituisce il cedolino.</p>
     </section>
   </div>
 
@@ -211,7 +213,7 @@ tr.tot td.n{font-weight:600}
     <p><b>Quale mese.</b> Verificato su giugno–novembre 2026: la busta del mese M paga base e IVMG di M, ma ore, diaria, HBD, ferie e malattia del roster di M−1. L'IVO è pagata sul blocco programmato, in media il 6,1% in più del Flight time del roster. Il VTO dal payroll di novembre 2026 va nella busta dello stesso mese; quelli comunicati dopo il 24 passano da soli al mese dopo come «balance».</p>
     <p><b>Come calcola.</b> Base e IVMG da tabelle CLA (aumenti ad aprile). Imponibile: base, HBD, soste notturne, late landing e SIM al 100%; IVMG, IVO, ferie, WOFF e FRA al 50%; diaria esente. INPS su imponibile arrotondato all'euro (FPLD 9,19%, Fondo Volo 3,59%, FIS 0,267%, CIGS 0,30%, Solidarietà 0,167%). IRPEF 2026 a scaglioni 23/33/43% mensilizzati. Detrazioni a giorni (giorni del mese/365) su un reddito annuo stimato come in busta: progressivo della busta precedente + imponibile del mese × mesi rimasti; senza progressivo, mese × 12. VTO: (base + IVMG)/17 al giorno; fino a ottobre 2026 trattenuto il mese dopo, dal payroll di novembre 2026 (memo HR del 03/12/2026) nello stesso mese, salvo assenze comunicate dopo il 24 (per dicembre: dopo il 24 novembre → gennaio). Assenze non pagate: divisore 26.</p>
     <p><b>Limiti.</b> Verificata su giugno–novembre 2026: con il progressivo inserito lo scarto è entro 3 €; senza, fino a 40 €. Per i comandanti il calcolo non è verificato: tariffe dal CLA, 1% INPS aggiuntivo oltre 4.685 €/mese (prima fascia 2026). Tassazione delle indennità di ruolo (FRA) e TFR girato al fondo sono stime. Dicembre include la tredicesima (anche nella base Fondaereo); con progressivo e IRPEF progressiva di novembre l'IRPEF di dicembre è calcolata a conguaglio sull'anno, da confermare con la prima busta di dicembre. Malattia: i 46,55 €/giorno del CLA arrivano nella busta del mese dopo come «Ind. Servizio in Base» (verificato su settembre/ottobre 2026), imponibili al 100% e nella base Fondaereo; non considera indennità INPS né il tetto annuo di 190 giorni (diaria + HBD + malattia).</p>
-    <p id="ver" style="font-size:.75rem;opacity:.75">Versione 1.7 · 21/12/2026</p>
+    <p id="ver" style="font-size:.75rem;opacity:.75">Versione 1.8 · 21/12/2026</p>
   </section>
 </div>
 <script>
@@ -266,7 +268,9 @@ function compute(i){
   const L = [];
   const add=(id,label,amt,tax,note)=>{ if (Math.abs(amt)>0.004 || id==='basic' || id==='gmfa') L.push({id,label,amt:r2(amt),tax,note}); };
   add('basic','Stipendio base',basicM,1,'1/13 annuo');
-  if (i.month===12) add('tred','Tredicesima (dicembre)',basicM,1,'1/13 annuo');
+  let tredM=0; for(let mm=1;mm<=12;mm++) tredM+=R.basic[i.rank][periodIndex(i.year,mm)]/13*pt*k90/12;
+  if (i.month===12) add('tred','Tredicesima (dicembre)',tredM,1,'media dei 12 mesi dell\'anno');
+  add('altrec','Altre competenze',(+i.altrec||0),1,'arretrati, rettifiche');
   add('gmfa','Ind. Vol. Min. Gar. (IVMG)',gmfaM,0.5,'1/12 annuo');
   add('fra','Indennità di ruolo (FRA)',fraM,0.5,(i.roles||[]).join(' + '));
   add('hfa','Ind. Volo Oraria (IVO)',hours*hfaRate,0.5,(i.upl?`${fmtH(hoursIn)} roster +6,1% = `:'')+`${fmtH(hours)} × ${eur(hfaRate)}`);
@@ -290,7 +294,7 @@ function compute(i){
   if (impArr > FASCIA1_MESE) inps.push({label:'FPLD 1% oltre 1ª fascia',pct:0.01,amt:r2((impArr-FASCIA1_MESE)*0.01)});
   const inpsTot = r2(inps.reduce((s,x)=>s+x.amt,0));
   const dedDays = -(L.filter(x=>x.id==='stat'||x.id==='vto').reduce((s,x)=>s+x.amt,0));
-  const fondoBase = basicM + (i.month===12 ? basicM : 0) + gmfaM + fraM + (+i.hbd||0)*hbdRate + (+i.sick||0)*R.hbd + (+i.late||0)*R.late - dedDays;
+  const fondoBase = basicM + (i.month===12 ? tredM : 0) + (+i.altrec||0) + gmfaM + fraM + (+i.hbd||0)*hbdRate + (+i.sick||0)*R.hbd + (+i.late||0)*R.late - dedDays;
   const vol = Math.max(0,+i.vol||0)/100;
   const volDip = r2(fondoBase*Math.min(vol,0.02)), volAgg = r2(fondoBase*Math.max(0,vol-0.02));
   const volAz = vol>=0.02 ? r2(fondoBase*0.02) : 0;
@@ -310,7 +314,8 @@ function compute(i){
   let irpefNetta = r2(Math.max(0, lorda - detLav - detUlt));
   const ip = +i.irpefPrev||0; let cg = null;
   if (i.month===12 && pp>0 && ip>0){ const Ry=pp+impFisc, dy=detrazioni(Ry), ly=r2(irpefLorda(Ry/12)*12), dl=r2(Math.min(dy.lav,ly));
-    detUlt=r2(dy.ult*days/365); cg={Ry,ly,dl,ip}; irpefNetta=r2(ly-dl-ip-detUlt); }
+    const up=(+i.ultPrev>0)? +i.ultPrev : dy.ult*(365-days)/365;
+    detUlt=r2(dy.ult-up); cg={Ry,ly,dl,ip,ua:r2(dy.ult),up:r2(up),est:!(+i.ultPrev>0)}; irpefNetta=r2(ly-dl-ip-detUlt); }
   const esente = r2(d.esente/12);
   const addReg=+i.addReg||0, addCom=+i.addCom||0, altre=+i.altre||0, union=+i.union||0;
   const tratt = r2(inpsTot + irpefNetta + volDip + volAgg + addReg + addCom + altre + union);
@@ -328,12 +333,13 @@ if (typeof document==='undefined') return;
 // ===== UI =====
 const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const ACT=['h','min','dia','hbd','sick','late','oob','al','woff','sim','stat','vto'];
-const NUM=[...ACT,'pt','vol','addReg','addCom','union','altre','progPrev','irpefPrev'];
+const NUM=[...ACT,'pt','vol','addReg','addCom','union','altre','progPrev','irpefPrev','ultPrev'];
 const $=id=>document.getElementById(id);
-const DEF={month:11,year:2026,rank:'JFO',cptGroup:'CPT0',newCpt:false,roles:[],pt:100,h:0,min:0,dia:0,hbd:0,sick:0,late:0,oob:0,al:0,woff:0,sim:0,stat:0,vto:0,vol:3,addReg:0,addCom:0,union:0,altre:0,progPrev:0,irpefPrev:0,upl:false,v:2};
+const DEF={month:11,year:2026,rank:'JFO',cptGroup:'CPT0',newCpt:false,roles:[],pt:100,h:0,min:0,dia:0,hbd:0,sick:0,late:0,oob:0,al:0,woff:0,sim:0,stat:0,vto:0,vol:3,addReg:0,addCom:0,union:0,altre:0,altrec:0,progPrev:0,irpefPrev:0,ultPrev:0,upl:false,v:2};
 let S={...DEF};
 try{ const s=JSON.parse(localStorage.getItem('busta-pilota')||'null'); if(s) S={...DEF,...s}; }catch(e){}
 if (!S.after24 || typeof S.after24!=='object') S.after24={};
+if (!S.altrecM || typeof S.altrecM!=='object') S.altrecM={};
 if (S.v!==2){ S.upl=false; S.v=2; }
 const curKey=()=>S.year+'-'+S.month;
 const prevKey=()=>S.month===1 ? (S.year-1)+'-12' : S.year+'-'+(S.month-1);
@@ -351,6 +357,7 @@ function load(){
   NUM.forEach(k=>$(k).value=S[k]);
   $('upl').checked = !!S.upl;
   $('vto24').value = S.after24[curKey()]||0;
+  $('altrec').value = S.altrecM[curKey()]||0;
   ['LTC','TRI','TRE','LCC','SFI'].forEach(r=>$('role-'+r).checked=S.roles.includes(r));
 }
 function read(e){
@@ -360,7 +367,10 @@ function read(e){
   S.roles=['LTC','TRI','TRE','LCC','SFI'].filter(r=>$('role-'+r).checked);
   if (e && (e.target.id==='month' || e.target.id==='year')){
     $('vto24').value = S.after24[curKey()]||0;
+    $('altrec').value = S.altrecM[curKey()]||0;
     const d=getDed(); DEDK.forEach(k=>{ S[k]=+d[k]||0; $(k).value=S[k]; });
+  } else if (e && e.target.id==='altrec'){
+    const v=parseFloat($('altrec').value); S.altrecM[curKey()]=isFinite(v)?v:0;
   } else if (e && DEDK.includes(e.target.id)){
     S.ded[curKey()]={addReg:S.addReg,addCom:S.addCom,union:S.union};
   }
@@ -373,7 +383,7 @@ function render(){
   const rank = S.rank==='CPT'?S.cptGroup:S.rank;
   const carry = +(S.after24[prevKey()]||0), v24 = Math.min(+(S.after24[curKey()]||0), +S.vto||0);
   $('carryV').textContent = carry+' gg';
-  const o = compute({...S, rank, vto: Math.max(0,(+S.vto||0)-v24) + carry});
+  const o = compute({...S, rank, altrec: +(S.altrecM[curKey()]||0), vto: Math.max(0,(+S.vto||0)-v24) + carry});
   const fam=S.rank, P=o.P;
   const g=id=>o.lines.find(x=>x.id===id);
   $('fxBasic').textContent=eur(g('basic').amt); $('fxGmfa').textContent=eur(g('gmfa').amt);
@@ -403,7 +413,7 @@ function render(){
     h+=`<tr><td>Imposta annua lorda<small>imponibile di dicembre ${eur(o.impFisc)}, tredicesima inclusa</small></td><td class="n">${neg(o.cg.ly)}</td></tr>`;
     h+=`<tr><td>Detrazione lavoro dipendente annua</td><td class="n pos">+${eur(o.cg.dl)}</td></tr>`;
     h+=`<tr><td>IRPEF già trattenuta gen–nov</td><td class="n pos">+${eur(o.cg.ip)}</td></tr>`;
-    h+=`<tr><td>Ulteriore detrazione (dicembre)</td><td class="n pos">+${eur(o.detUlt)}</td></tr>`;
+    h+=`<tr><td>Ulteriore detrazione annua<small>${eur(o.cg.ua)} meno ${eur(o.cg.up)} già ricevuti${o.cg.est?' (stima)':''}</small></td><td class="n ${o.detUlt<0?'neg':'pos'}">${o.detUlt<0?'−'+eur(-o.detUlt):'+'+eur(o.detUlt)}</td></tr>`;
     h+=`<tr class="tot"><td>${o.irpefNetta<0?'IRPEF a rimborso':'IRPEF di conguaglio'}</td><td class="n">${o.irpefNetta<0?'<span class="pos">+'+eur(-o.irpefNetta)+'</span>':neg(o.irpefNetta)}</td></tr>`;
   } else {
     h+=`<tr class="sec"><td colspan="2">IRPEF · imponibile ${eur(o.impFisc)}</td></tr>`;
@@ -462,7 +472,7 @@ async function pdfFile(){
     y+=5.4;
   }
   y+=3; d.setFont('helvetica','normal'); d.setFontSize(7.5); d.setTextColor(...MUT);
-  d.text('Stima calcolata con Busta Paga Pilota v1.7 sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
+  d.text('Stima calcolata con Busta Paga Pilota v1.8 sulle tariffe del CLA Malta Air 2026-2031. Non sostituisce il cedolino.',L,Math.min(y,290));
   return d.output('arraybuffer');
 }
 $('pdf').addEventListener('click',async()=>{
